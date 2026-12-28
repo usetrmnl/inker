@@ -4,6 +4,7 @@ import { Card, Skeleton, CardSkeleton, OnlineStatus, BatteryIndicator, WifiIndic
 import { useApi } from '../hooks/useApi';
 import { dashboardService } from '../services/api';
 import { config } from '../config';
+import { withSession } from '../utils/sessionUrl';
 import type { DashboardStats } from '../types';
 
 /**
@@ -498,7 +499,7 @@ export function Dashboard() {
                       className="group relative rounded-xl overflow-hidden bg-bg-muted aspect-video hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-bg-card transition-all"
                     >
                       <img
-                        src={`${config.backendUrl}/api/device-images/design/${screen.id}?preview=true&t=${new Date(screen.updatedAt).getTime()}`}
+                        src={withSession(`${config.backendUrl}/api/device-images/design/${screen.id}?preview=true&t=${new Date(screen.updatedAt).getTime()}`)}
                         alt={screen.name}
                         className="w-full h-full object-cover"
                       />

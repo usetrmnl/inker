@@ -9,6 +9,7 @@ import { SetupService } from './setup/setup.service';
 import { SetupScreenService } from './setup/setup-screen.service';
 import { LogService } from './log/log.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AuthModule } from '../auth/auth.module';
 import { ScreenDesignerModule } from '../screen-designer/screen-designer.module';
 import { SettingsModule } from '../settings/settings.module';
 import { PluginsModule } from '../plugins/plugins.module';
@@ -16,6 +17,7 @@ import { PluginsModule } from '../plugins/plugins.module';
 @Module({
   imports: [
     PrismaModule,
+    AuthModule,
     ScreenDesignerModule,
     SettingsModule,
     PluginsModule,
@@ -27,6 +29,8 @@ import { PluginsModule } from '../plugins/plugins.module';
         index: false,
         fallthrough: true,
       },
+      // No index.html fallback: a missing asset is a plain 404, not a 500.
+      exclude: ['/assets/(.*)'],
     }),
   ],
   controllers: [ApiController],

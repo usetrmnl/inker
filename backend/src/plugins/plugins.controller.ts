@@ -13,11 +13,13 @@ import {
   HttpStatus,
   Logger,
   NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/public.decorator';
+import { ImageAccessGuard } from '../auth/guards/image-access.guard';
 import { PluginsService } from './plugins.service';
 import { OAuthService } from './oauth/oauth.service';
 import { PluginLayout } from './plugin-renderer.service';
@@ -387,7 +389,6 @@ export class PluginsController {
   }
 
   @Get(':id/preview')
-  @Public()
   @ApiOperation({ summary: 'Preview a plugin template with empty data' })
   async previewPlugin(
     @Param('id', ParseIntPipe) id: number,
@@ -481,6 +482,7 @@ export class PluginsController {
 
   @Get('instances/:id/render')
   @Public()
+  @UseGuards(ImageAccessGuard)
   @ApiOperation({ summary: 'Render a plugin instance to PNG' })
   async renderInstance(
     @Param('id', ParseIntPipe) id: number,

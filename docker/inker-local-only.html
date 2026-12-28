@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Local network only</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: system-ui, -apple-system, sans-serif; background: #f6f6f4; color: #1c1c1a; }
+  main { max-width: 32rem; padding: 2rem; border: 1px solid #dcdcd6; border-radius: 10px; background: #fff; }
+  h1 { font-size: 1.25rem; font-weight: 500; margin: 0 0 .75rem; }
+  p { line-height: 1.5; margin: .5rem 0; color: #44443f; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #161615; color: #ececea; }
+    main { background: #1f1f1d; border-color: #33332f; }
+    p { color: #b8b8b2; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>This Inker only works on your local network</h1>
+  <p>It refuses connections from the internet, to keep your devices, screens and stored keys private.</p>
+  <p>To reach it from outside your home, connect through a VPN such as Tailscale or WireGuard, then open it as usual.</p>
+</main>
+</body>
+</html>

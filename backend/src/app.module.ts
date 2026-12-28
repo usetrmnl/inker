@@ -63,6 +63,9 @@ const PUBLIC_UPLOAD_FOLDERS = ['screens', 'firmware', 'widgets', 'captures', 'dr
         rootPath: join(process.cwd(), 'uploads', folder),
         serveRoot: `/uploads/${folder}`,
         serveStaticOptions: { index: false },
+        // No index.html fallback: a file that is not there is a plain 404,
+        // not a 500 from looking for uploads/<folder>/index.html.
+        exclude: [`/uploads/${folder}/(.*)`],
       })),
     ),
 

@@ -11,6 +11,7 @@ import { AddPlaylistItemDto } from './dto/add-playlist-item.dto';
 import { UpdatePlaylistItemDto } from './dto/update-playlist-item.dto';
 import { wrapPaginatedResponse } from '../common/utils/response.util';
 import { EventsService } from '../events/events.service';
+import { signUrl } from '../common/utils/signed-url';
 
 @Injectable()
 export class PlaylistsService {
@@ -264,7 +265,7 @@ export class PlaylistsService {
     // Transform items to screens array for frontend compatibility
     const screens = playlist.items.map((item: any) => {
       if (item.pluginInstance) {
-        const previewUrl = `/api/plugins/instances/${item.pluginInstance.id}/render?mode=preview`;
+        const previewUrl = signUrl(`/api/plugins/instances/${item.pluginInstance.id}/render?mode=preview`);
         return {
           id: `plugin-${item.pluginInstance.id}`,
           screenId: `plugin-${item.pluginInstance.id}`,
@@ -280,7 +281,7 @@ export class PlaylistsService {
           height: Number(item.pluginInstance.settings?.screen_height) || 480,
         };
       } else if (item.screenDesign) {
-        const previewUrl = `/api/device-images/design/${item.screenDesign.id}?preview=true`;
+        const previewUrl = signUrl(`/api/device-images/design/${item.screenDesign.id}?preview=true`);
         return {
           id: `design-${item.screenDesign.id}`,
           screenId: `design-${item.screenDesign.id}`,
@@ -515,7 +516,7 @@ export class PlaylistsService {
       // Transform items to screens array
       const transformedScreens = updatedPlaylistWithItems.items.map((item: any) => {
         if (item.pluginInstance) {
-          const previewUrl = `/api/plugins/instances/${item.pluginInstance.id}/render?mode=preview`;
+          const previewUrl = signUrl(`/api/plugins/instances/${item.pluginInstance.id}/render?mode=preview`);
           return {
             id: `plugin-${item.pluginInstance.id}`,
             screenId: `plugin-${item.pluginInstance.id}`,
@@ -531,7 +532,7 @@ export class PlaylistsService {
             height: Number(item.pluginInstance.settings?.screen_height) || 480,
           };
         } else if (item.screenDesign) {
-          const previewUrl = `/api/device-images/design/${item.screenDesign.id}?preview=true`;
+          const previewUrl = signUrl(`/api/device-images/design/${item.screenDesign.id}?preview=true`);
           return {
             id: `design-${item.screenDesign.id}`,
             screenId: `design-${item.screenDesign.id}`,

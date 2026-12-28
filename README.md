@@ -1,6 +1,6 @@
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://buymeacoffee.com/wojo_o)
 
-# Inker v0.7.0
+# Inker v0.7.1
 
 > [!IMPORTANT]
 > **0.7.0 is a security release. Please update.** Versions before 0.7.0 let anyone who could reach the
@@ -69,7 +69,7 @@ Support project that uses inker:
 docker run -d \
   --name inker \
   --restart unless-stopped \
-  -p 80:80 \
+  -p 0.0.0.0:80:80 \
   -v inker_uploads:/app/uploads \
   wojooo/inker:latest
 ```
@@ -84,7 +84,7 @@ services:
     container_name: inker
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "0.0.0.0:80:80"
     volumes:
       - uploads_data:/app/uploads
     environment:
@@ -103,6 +103,35 @@ Open **http://your-server-ip** and log in with PIN `1111`. Then set your own `AD
 
 > **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data. The database is never served over the web; only the picture and firmware folders in `uploads/` are.
 
+## Network access
+
+**By default, Inker only works on your local network.** It answers devices on your LAN, in Docker and on a VPN (for
+example Tailscale or WireGuard). Every connection from the internet gets a "local network only" page instead, whether
+it comes through a port forward, a public reverse proxy or a tunnel.
+
+**To reach Inker from outside your home, use a VPN.** Once connected, open Inker as usual. A TRMNL at another location
+works the same way, as long as it reaches Inker through a VPN.
+
+How it decides: Inker looks at the visitor's address. Private addresses (`192.168.x.x`, `10.x.x.x`,
+`172.16–31.x.x`, `100.64–127.x.x` and their IPv6 equivalents) are let in. Behind a reverse proxy on your network, the
+real visitor's address is read from the `X-Forwarded-For` header, and that header is trusted only from private addresses.
+
+Two limits:
+- A reverse proxy on your network that does not send `X-Forwarded-For` hides the real visitor, so every visitor
+  looks local. Standard proxies (Nginx Proxy Manager, Caddy, Traefik, Cloudflare Tunnel) send it.
+- Docker hands IPv6 visitors over with its own address. That's why the examples above publish the port on IPv4 only
+  (`0.0.0.0:80:80`). Keep that form if you write your own setup.
+
+**To open Inker to the internet anyway**, set `LOCAL_NETWORK_ONLY=false`. Anyone who finds it can then try to sign
+in, and a signed-in admin can run code inside the container, so first set a long `ADMIN_PIN` that isn't `1111`, and
+preferably put an authenticating reverse proxy in front. A VPN is still the safer way.
+
+**Names Inker answers.** The web app and its API answer IP addresses, `localhost`, single names such as `inker`, and
+home-network names ending in `.local`, `.lan`, `.home`, `.home.arpa` or `.internal`. That stops other websites from
+pointing their own name at your Inker (DNS rebinding). If you open Inker under a domain name, for example
+`inker.example.com` through a reverse proxy, add it to `ALLOWED_HOSTS`; otherwise you get "Inker does not answer the
+name …". Devices are not affected: their paths work under any name.
+
 ## Configuration
 
 | Variable | Description | Default |
@@ -111,14 +140,16 @@ Open **http://your-server-ip** and log in with PIN `1111`. Then set your own `AD
 | `ENCRYPTION_KEY` | Key for stored plugin secrets. Without it, the PIN is used as the key, and changing the PIN makes those secrets unreadable (re-enter them). Set a long random value, e.g. `openssl rand -hex 32`, and keep it. | derived from `ADMIN_PIN` |
 | `TZ` | Timezone for widgets | `UTC` |
 | `INKER_PORT` | External port (for custom port mapping, e.g. `INKER_PORT=800`) | `80` |
-| `CORS_ORIGINS` | Allowed CORS origins (comma-separated, or `*` for all) | same-origin |
+| `LOCAL_NETWORK_ONLY` | Answer only the local network, Docker and VPNs. `false` lets the internet in too (see [Network access](#network-access)). | `true` |
+| `ALLOWED_HOSTS` | Domain names you open Inker under, comma-separated (e.g. `inker.example.com`; `.example.com` covers every name below it). IPs and home-network names always work, and so does the host of `API_URL` (see [Network access](#network-access)). | none |
+| `CORS_ORIGINS` | Other websites that may use Inker from a browser, comma-separated (e.g. `https://ha.example.com`). Avoid `*`: it lets every website you visit use Inker through your browser. | Inker's own pages only |
 
 Pass with `-e`:
 ```bash
 docker run -d \
   --name inker \
   --restart unless-stopped \
-  -p 80:80 \
+  -p 0.0.0.0:80:80 \
   -e ADMIN_PIN="1111" \
   -e TZ=Europe/Warsaw \
   -v inker_uploads:/app/uploads \
@@ -141,7 +172,7 @@ Inker's Docker image is **multi-architecture** — the same tag runs on both x86
 docker run -d \
   --name inker \
   --restart unless-stopped \
-  -p 80:80 \
+  -p 0.0.0.0:80:80 \
   -v inker_uploads:/app/uploads \
   wojooo/inker:latest
 ```

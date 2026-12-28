@@ -4,6 +4,7 @@ import { MainLayout } from '../../components/layout';
 import { Button, LoadingSpinner, Modal } from '../../components/common';
 import { useApi, useMutation } from '../../hooks/useApi';
 import { config } from '../../config';
+import { withSession } from '../../utils/sessionUrl';
 import apiClient from '../../services/api';
 import { getPluginActions, type PluginAction } from '../../components/plugins/plugin-actions';
 
@@ -175,7 +176,7 @@ interface InstanceCardProps {
 }
 
 function InstanceCard({ instance, onSettings, onDelete, onAction }: InstanceCardProps) {
-  const previewUrl = `${config.apiUrl}/plugins/instances/${instance.id}/render?mode=einkPreview`;
+  const previewUrl = withSession(`${config.apiUrl}/plugins/instances/${instance.id}/render?mode=einkPreview`);
   const actions = getPluginActions(instance.plugin.slug).filter(a => a.isVisible(instance));
 
   return (

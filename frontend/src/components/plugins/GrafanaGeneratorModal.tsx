@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../common';
 import apiClient, { pluginService } from '../../services/api';
 import { useNotification } from '../../contexts/NotificationContext';
 import { config } from '../../config';
+import { withSession } from '../../utils/sessionUrl';
 
 interface GrafanaDashboard {
   uid: string;
@@ -427,7 +428,7 @@ function GrafanaPreview({ instanceId, timestamp }: { instanceId: number; timesta
       )}
       {!hasError && (
         <img
-          src={`${config.apiUrl}/plugins/instances/${instanceId}/render?mode=einkPreview&t=${timestamp}`}
+          src={withSession(`${config.apiUrl}/plugins/instances/${instanceId}/render?mode=einkPreview&t=${timestamp}`)}
           alt="Screen preview"
           className={`w-full h-auto ${loading ? 'opacity-0' : 'opacity-100'} transition-opacity`}
           onLoad={() => setLoading(false)}

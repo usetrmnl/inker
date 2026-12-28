@@ -6,6 +6,7 @@ import { useApi, useMutation } from '../../hooks/useApi';
 import { useNotification } from '../../contexts/NotificationContext';
 
 import { config } from '../../config';
+import { withSession } from '../../utils/sessionUrl';
 import apiClient, { pluginService } from '../../services/api';
 
 interface Plugin {
@@ -177,7 +178,7 @@ export function PluginInstanceForm() {
   }
 
   const schema = instance.plugin.settingsSchema || [];
-  const previewUrl = `${config.apiUrl}/plugins/instances/${id}/render?mode=einkPreview&t=${previewTimestamp}`;
+  const previewUrl = withSession(`${config.apiUrl}/plugins/instances/${id}/render?mode=einkPreview&t=${previewTimestamp}`);
   const isGrafanaParent = instance.plugin.slug === 'grafana_panel' && !instance.settings?.parentInstanceId;
 
   return (
@@ -807,7 +808,7 @@ function GrafanaPreview({ instanceId, timestamp }: { instanceId: number; timesta
         )}
         {!hasError && (
           <img
-            src={`${config.apiUrl}/plugins/instances/${instanceId}/render?mode=einkPreview&t=${timestamp}`}
+            src={withSession(`${config.apiUrl}/plugins/instances/${instanceId}/render?mode=einkPreview&t=${timestamp}`)}
             alt="Screen preview"
             className={`w-full h-auto ${loading ? 'opacity-0' : 'opacity-100'} transition-opacity`}
             onLoad={() => setLoading(false)}

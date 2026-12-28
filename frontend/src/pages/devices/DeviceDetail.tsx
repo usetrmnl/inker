@@ -13,6 +13,7 @@ import { OnlineStatusBadge } from '../../components/common/OnlineStatus';
 import { useApi, useMutation } from '../../hooks/useApi';
 import { deviceService, modelService } from '../../services/api';
 import { config } from '../../config';
+import { withSession } from '../../utils/sessionUrl';
 import type { Device, DeviceModel } from '../../types';
 
 // Auto-refresh interval in milliseconds (30 seconds)
@@ -430,7 +431,7 @@ export function DeviceDetail() {
                 <div className="bg-bg-muted rounded-lg overflow-hidden">
                   <img
                     key={screenPreviewKey}
-                    src={`${config.backendUrl}/api/device-images/device/${id}?t=${screenPreviewKey}`}
+                    src={withSession(`${config.backendUrl}/api/device-images/device/${id}?t=${screenPreviewKey}`)}
                     alt="Current device screen"
                     className="w-full h-auto"
                     onError={(e) => {

@@ -26,6 +26,7 @@ import type {
   GitHubTokenTestResult,
 } from '../types';
 import { config } from '../config';
+import { withSession } from '../utils/sessionUrl';
 
 // Session storage key (must match AuthContext)
 const SESSION_KEY = 'inker_session';
@@ -1199,7 +1200,7 @@ export const pluginService = {
   },
 
   getRenderUrl(id: number, mode: string = 'preview'): string {
-    return `${config.apiUrl}/plugins/instances/${id}/render?mode=${mode}&t=${Date.now()}`;
+    return withSession(`${config.apiUrl}/plugins/instances/${id}/render?mode=${mode}&t=${Date.now()}`);
   },
 };
 

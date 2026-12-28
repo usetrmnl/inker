@@ -10,6 +10,13 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { createLoggerConfig } from './config/logger.config';
+import {
+  corsOptions,
+  parseAllowedHosts,
+  parseCorsOrigins,
+  refuseForeignChanges,
+  refuseUnknownHosts,
+} from './common/utils/origin-policy';
 
 async function bootstrap() {
   // Create logger instance
@@ -31,28 +38,14 @@ async function bootstrap() {
   }));
   app.use(compression());
 
-  // Enable CORS - restrict origins via CORS_ORIGINS env (comma-separated)
-  // Default: same-origin only (derived from request). Set CORS_ORIGINS=* to allow all.
-  const corsOrigins = process.env.CORS_ORIGINS;
-  if (corsOrigins === '*') {
-    app.enableCors();
-  } else if (corsOrigins) {
-    app.enableCors({
-      origin: corsOrigins.split(',').map((o) => o.trim()),
-      credentials: true,
-    });
-  } else {
-    // Default: allow same-origin requests only
-    app.enableCors({
-      origin: (origin, callback) => {
-        // Allow requests with no Origin header (same-origin, curl, devices)
-        if (!origin) return callback(null, true);
-        // Reject cross-origin requests when CORS_ORIGINS is not configured
-        callback(new Error('CORS not allowed'), false);
-      },
-      credentials: true,
-    });
-  }
+  // Inker answers only its own names (local ones, ALLOWED_HOSTS, API_URL),
+  // and only its own pages may use it from a browser, plus any sites named
+  // in CORS_ORIGINS (see common/utils/origin-policy.ts).
+  const allowedHosts = parseAllowedHosts(process.env.ALLOWED_HOSTS, process.env.API_URL);
+  app.use(refuseUnknownHosts(allowedHosts));
+  const allowedOrigins = parseCorsOrigins(process.env.CORS_ORIGINS);
+  app.use(refuseForeignChanges(allowedOrigins));
+  app.enableCors(corsOptions(allowedOrigins));
 
   // Global prefix - exclude /api routes since they're for device communication
   app.setGlobalPrefix('api', {
@@ -82,7 +75,7 @@ async function bootstrap() {
     const config = new DocumentBuilder()
       .setTitle('Inker API')
       .setDescription('API documentation for Inker e-ink device management server')
-      .setVersion('0.7.0')
+      .setVersion('0.7.1')
       .addBearerAuth()
       .addApiKey({ type: 'apiKey', name: 'X-Device-Key', in: 'header' }, 'device-key')
       .build();
@@ -107,11 +100,16 @@ async function bootstrap() {
     });
   });
 
-  await app.listen(port, '0.0.0.0');
-  logger.log(`Inker Server running in ${environment} mode on port ${port} (listening on all interfaces)`);
+  // Only nginx, in the same container, talks to the backend. It refuses
+  // visitors from outside the local network, so nothing may go around it.
+  await app.listen(port, '127.0.0.1');
+  logger.log(`Inker Server running in ${environment} mode on 127.0.0.1:${port}`);
 
   // Warn if using default PIN
   const adminPin = process.env.ADMIN_PIN || '1111';
+  if (allowedOrigins === '*') {
+    logger.warn('WARNING: CORS_ORIGINS=* lets every website use Inker through the browser of whoever is signed in. Name the sites instead.');
+  }
   if (adminPin === '1111') {
     logger.warn('WARNING: Using default ADMIN_PIN "1111". Change it via the ADMIN_PIN environment variable for security.');
   }

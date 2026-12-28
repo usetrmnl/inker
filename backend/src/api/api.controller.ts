@@ -14,6 +14,7 @@ import {
   UnprocessableEntityException,
   Logger,
   StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,7 @@ import {
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/public.decorator';
+import { ImageAccessGuard } from '../auth/guards/image-access.guard';
 import { DisplayService } from './display/display.service';
 import { DefaultScreenService } from './display/default-screen.service';
 import { SetupService } from './setup/setup.service';
@@ -561,6 +563,7 @@ export class ApiController {
    * Used by admin UI to preview what a device should be showing
    */
   @Get('device-images/device/:id')
+  @UseGuards(ImageAccessGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Render current screen for a device (preview for admin)' })
   @ApiResponse({
@@ -610,8 +613,9 @@ export class ApiController {
    * - preview: Legacy boolean parameter (deprecated, use mode instead)
    */
   @Get('device-images/design/:id')
+  @UseGuards(ImageAccessGuard)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Render a screen design to PNG (public, for devices)' })
+  @ApiOperation({ summary: 'Render a screen design to PNG (signed URL for devices, or signed in)' })
   @ApiResponse({
     status: 200,
     description: 'PNG image of the rendered screen design',
@@ -705,6 +709,7 @@ export class ApiController {
    * PNG devices continue to fetch the stored upload directly (static /uploads path).
    */
   @Get('device-images/screen/:id')
+  @UseGuards(ImageAccessGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Render an uploaded screen to the device format (BMP for OG/DIY firmware)' })
   @ApiResponse({ status: 200, description: 'Screen image in the requested format' })

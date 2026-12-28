@@ -8,6 +8,7 @@ import request from 'supertest';
 import { PluginsController } from './plugins.controller';
 import { PluginsService } from './plugins.service';
 import { OAuthService } from './oauth/oauth.service';
+import { PinAuthService } from '../auth/pin-auth.service';
 
 describe('PluginsController (e2e)', () => {
   let app: INestApplication;
@@ -23,6 +24,7 @@ describe('PluginsController (e2e)', () => {
       providers: [
         { provide: PluginsService, useValue: {} },
         { provide: OAuthService, useValue: {} },
+        { provide: PinAuthService, useValue: { validateSession: () => false } },
       ],
     }).compile();
     app = fixture.createNestApplication();

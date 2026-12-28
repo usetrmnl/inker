@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import request from 'supertest';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 // Importing the application checks its configuration. Nothing here opens the database.
 process.env.DATABASE_URL ??= 'file:./unused.db';
@@ -43,6 +44,8 @@ describe('Public uploads (e2e)', () => {
     for (const mount of mounts) {
       // Not Test.createTestingModule: under it ServeStaticModule serves nothing.
       const app = await NestFactory.create(mount, { logger: false });
+      // As in main.ts: the filter decides what a failed request answers.
+      app.useGlobalFilters(new HttpExceptionFilter());
       await app.init();
       apps.push(app);
     }
@@ -67,6 +70,13 @@ describe('Public uploads (e2e)', () => {
 
     expect(statuses).not.toContain(200);
     expect(statuses.length).toBeGreaterThan(0);
+  });
+
+  it.each(folders)('should answer 404 for a missing file in %s', async (folder) => {
+    const statuses = (await answers(`/uploads/${folder}/missing-${name}.png`)).map((answer) => answer.status);
+
+    expect(statuses).toContain(404);
+    expect(statuses).not.toContain(500);
   });
 
   it.each(folders)('should serve files in %s', async (folder) => {

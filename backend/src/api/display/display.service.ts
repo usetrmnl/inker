@@ -12,6 +12,7 @@ import { SleepScreenService } from './sleep-screen.service';
 import { ScreenRendererService } from '../../screen-designer/services/screen-renderer.service';
 import { PluginsService } from '../../plugins/plugins.service';
 import { SetupService } from '../setup/setup.service';
+import { signUrl } from '../../common/utils/signed-url';
 
 /**
  * Device metrics from headers
@@ -431,7 +432,7 @@ export class DisplayService {
       const needsConversion = isBmp || bitDepth >= 4;
       const convParams = `format=${imageFormat}${bitDepth > 1 ? `&bitDepth=${bitDepth}` : ''}&t=${Date.now()}`;
       const imageUrl = needsConversion
-        ? `${apiUrl}/api/device-images/screen/${currentScreen.screen.id}?${convParams}`
+        ? signUrl(`${apiUrl}/api/device-images/screen/${currentScreen.screen.id}?${convParams}`)
         : currentScreen.screen.imageUrl.startsWith('http')
           ? currentScreen.screen.imageUrl
           : `${apiUrl}${currentScreen.screen.imageUrl}`;
@@ -478,7 +479,7 @@ export class DisplayService {
         // 4-bit grayscale panels (TRMNL X) request a matching color depth
         ...(bitDepth > 1 ? { bitDepth: String(bitDepth) } : {}),
       });
-      const renderUrl = `${apiUrl}/api/device-images/design/${currentScreen.screenDesign.id}?${queryParams.toString()}`;
+      const renderUrl = signUrl(`${apiUrl}/api/device-images/design/${currentScreen.screenDesign.id}?${queryParams.toString()}`);
 
       // CRITICAL: Include timestamp in filename to force device to fetch new image
       // The TRMNL device firmware caches images by filename, so if we always return
@@ -514,7 +515,7 @@ export class DisplayService {
       const pluginInstance = currentScreen.pluginInstance;
       const timestamp = Date.now();
 
-      const renderUrl = `${apiUrl}/api/plugins/instances/${pluginInstance.id}/render?mode=device&t=${timestamp}`;
+      const renderUrl = signUrl(`${apiUrl}/api/plugins/instances/${pluginInstance.id}/render?mode=device&t=${timestamp}`);
       const dynamicFilename = `plugin-${pluginInstance.plugin.slug}-${timestamp}.png`;
 
       this.logger.debug(

@@ -166,7 +166,7 @@ ENV NODE_ENV=production \
     PORT=3002 \
     DATABASE_URL=file:/app/uploads/inker.db \
     ADMIN_PIN="1111" \
-    CORS_ORIGINS=* \
+    LOCAL_NETWORK_ONLY=true \
     LOG_LEVEL=info
 
 # Set up application directory
@@ -195,6 +195,9 @@ COPY frontend/public/fonts /usr/share/nginx/html/fonts
 
 # Copy nginx config
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/inker-local-only.html /usr/share/nginx/inker/inker-local-only.html
+# Local network only by default; the nginx start script rewrites this from LOCAL_NETWORK_ONLY
+RUN mkdir -p /etc/nginx/inker && echo 'set $inker_refuse $inker_outside;' > /etc/nginx/inker/access.conf
 RUN rm -f /etc/nginx/sites-enabled/default
 
 # Copy s6-overlay service definitions

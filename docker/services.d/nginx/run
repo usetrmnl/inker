@@ -1,6 +1,18 @@
 #!/command/with-contenv sh
 # Wait for backend to be ready before accepting connections
 # Prevents 502 errors when devices connect during startup
+# Local network only (default), or open to everyone with LOCAL_NETWORK_ONLY=false.
+case "$(echo "${LOCAL_NETWORK_ONLY:-true}" | tr '[:upper:]' '[:lower:]')" in
+    false|0|no|off)
+        echo 'set $inker_refuse 0;' > /etc/nginx/inker/access.conf
+        echo "[nginx] WARNING: LOCAL_NETWORK_ONLY=false, Inker answers the internet too. Change ADMIN_PIN and keep it long."
+        ;;
+    *)
+        echo 'set $inker_refuse $inker_outside;' > /etc/nginx/inker/access.conf
+        echo "[nginx] Local network only (LOCAL_NETWORK_ONLY=true)"
+        ;;
+esac
+
 echo "[nginx] Waiting for backend..."
 until bun -e "const r=await fetch('http://127.0.0.1:3002/health');process.exit(r.ok?0:1)" 2>/dev/null; do
     sleep 1
