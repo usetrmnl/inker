@@ -343,36 +343,6 @@ export class PluginsController {
     }
   }
 
-  @Get('recipe-image')
-  @Public()
-  @ApiOperation({ summary: 'Proxy a recipe screenshot image (avoids signed URL expiry)' })
-  async recipeImage(@Query('url') imageUrl: string, @Res() res: Response) {
-    if (!imageUrl || (!imageUrl.includes('trmnl') && !imageUrl.includes('amazonaws.com'))) {
-      res.status(400).send('Invalid URL');
-      return;
-    }
-    try {
-      const response = await fetch(imageUrl, {
-        headers: { 'User-Agent': 'Inker' },
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) {
-        res.status(response.status).send('Image not available');
-        return;
-      }
-      const contentType = response.headers.get('content-type') || 'image/png';
-      const buffer = Buffer.from(await response.arrayBuffer());
-      res.set({
-        'Content-Type': contentType,
-        'Content-Length': buffer.length,
-        'Cache-Control': 'public, max-age=3600',
-      });
-      res.send(buffer);
-    } catch {
-      res.status(502).send('Failed to fetch image');
-    }
-  }
-
   @Get('recipe-categories')
   @ApiOperation({ summary: 'List TRMNL recipe categories' })
   async recipeCategories() {
