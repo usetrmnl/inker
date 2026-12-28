@@ -28,6 +28,8 @@ import { ModelsModule } from './models/models.module';
 import { configuration } from './config/configuration';
 import { validationSchema } from './config/validation.schema';
 
+const PUBLIC_UPLOAD_FOLDERS = ['screens', 'firmware', 'widgets', 'captures', 'drawings'];
+
 @Module({
   imports: [
     // Configuration
@@ -54,15 +56,15 @@ import { validationSchema } from './config/validation.schema';
     // Health checks
     TerminusModule,
 
-    // Serve static files (uploaded widget images)
+    // Folder by folder, because uploads/ itself also holds the database.
     // Use process.cwd() for consistent path resolution in Docker
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'uploads'),
-      serveRoot: '/uploads',
-      serveStaticOptions: {
-        index: false,
-      },
-    }),
+    ServeStaticModule.forRoot(
+      ...PUBLIC_UPLOAD_FOLDERS.map((folder) => ({
+        rootPath: join(process.cwd(), 'uploads', folder),
+        serveRoot: `/uploads/${folder}`,
+        serveStaticOptions: { index: false },
+      })),
+    ),
 
     // Core modules
     PrismaModule,

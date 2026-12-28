@@ -28,15 +28,6 @@ import { PluginsModule } from '../plugins/plugins.module';
         fallthrough: true,
       },
     }),
-    // Serve static files from uploads directory at /uploads path
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'uploads'),
-      serveRoot: '/uploads',
-      serveStaticOptions: {
-        index: false,
-        fallthrough: true,
-      },
-    }),
   ],
   controllers: [ApiController],
   providers: [DisplayService, DefaultScreenService, SleepScreenService, SetupService, SetupScreenService, LogService],
