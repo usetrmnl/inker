@@ -1,6 +1,21 @@
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://buymeacoffee.com/wojo_o)
 
-# Inker v0.6.0
+# Inker v0.7.0
+
+> [!IMPORTANT]
+> **0.7.0 is a security release. Please update.** Versions before 0.7.0 let anyone who could reach the
+> web port download the database without signing in
+> ([GHSA-ccc7-65g6-m2fv](https://github.com/usetrmnl/inker/security/advisories/GHSA-ccc7-65g6-m2fv))
+> and read the server's settings, including the PIN, through an image proxy
+> ([GHSA-p34f-mxq6-48h8](https://github.com/usetrmnl/inker/security/advisories/GHSA-p34f-mxq6-48h8)).
+>
+> If your Inker could be reached by anyone you don't trust, after updating:
+> 1. **Change `ADMIN_PIN`**, and set an `ENCRYPTION_KEY` (see [Configuration](#configuration)).
+> 2. **Replace every token and key stored in Inker**: data source headers, plugin API keys,
+>    Grafana keys and similar. Re-enter the new ones in Inker.
+>
+> Changing the PIN without an `ENCRYPTION_KEY` makes the stored plugin secrets unreadable, so step 2
+> is needed either way. Thanks to **nonbangkok** for reporting both issues.
 
 Self-hosted e-ink device management server built for the homelab community. Works with [TRMNL](https://usetrmnl.com/) devices — including the 7.5″ **OG** (800×480, 1-bit) and the 10.3″ **TRMNL X** (1872×1404, 16-level grayscale) — and any BYOD e-ink display. Design screens, create custom widgets with live data from your local network, and manage your displays from a modern web interface.
 
@@ -84,15 +99,16 @@ volumes:
 docker compose up -d
 ```
 
-Open **http://your-server-ip** and log in with PIN `1111`.
+Open **http://your-server-ip** and log in with PIN `1111`. Then set your own `ADMIN_PIN` and an `ENCRYPTION_KEY` (see [Configuration](#configuration)). Inker is meant for your home network: don't expose it to the internet without a VPN or an authenticating reverse proxy in front.
 
-> **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data.
+> **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data. The database is never served over the web; only the picture and firmware folders in `uploads/` are.
 
 ## Configuration
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `ADMIN_PIN` | Login PIN | `1111` |
+| `ADMIN_PIN` | Login PIN. **Change it**: anyone who can reach Inker can sign in with `1111`. Use more than 4 digits. | `1111` |
+| `ENCRYPTION_KEY` | Key for stored plugin secrets. Without it, the PIN is used as the key, and changing the PIN makes those secrets unreadable (re-enter them). Set a long random value, e.g. `openssl rand -hex 32`, and keep it. | derived from `ADMIN_PIN` |
 | `TZ` | Timezone for widgets | `UTC` |
 | `INKER_PORT` | External port (for custom port mapping, e.g. `INKER_PORT=800`) | `80` |
 | `CORS_ORIGINS` | Allowed CORS origins (comma-separated, or `*` for all) | same-origin |
