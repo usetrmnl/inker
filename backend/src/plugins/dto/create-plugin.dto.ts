@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsNumber, IsArray, IsBoolean } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsArray, IsBoolean, IsObject } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreatePluginDto {
   @IsString() name: string;
@@ -20,7 +21,8 @@ export class CreatePluginDto {
   @IsOptional() @IsString() markupHalfVertical?: string;
   @IsOptional() @IsString() markupQuadrant?: string;
 
-  @IsOptional() @IsArray() settingsSchema?: any[];
+  // @Type(() => Object): without it every field object is turned into an empty array.
+  @IsOptional() @IsArray() @IsObject({ each: true }) @Type(() => Object) settingsSchema?: any[];
 
   @IsOptional() @IsString() source?: string;
   @IsOptional() @IsString() sourceUrl?: string;
@@ -45,7 +47,8 @@ export class UpdatePluginDto {
   @IsOptional() @IsString() markupHalfVertical?: string;
   @IsOptional() @IsString() markupQuadrant?: string;
 
-  @IsOptional() @IsArray() settingsSchema?: any[];
+  // @Type(() => Object): without it every field object is turned into an empty array.
+  @IsOptional() @IsArray() @IsObject({ each: true }) @Type(() => Object) settingsSchema?: any[];
   @IsOptional() @IsString() version?: string;
 }
 

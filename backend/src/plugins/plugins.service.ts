@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PluginRendererService, PluginLayout } from './plugin-renderer.service';
 import { EncryptionService } from '../common/services/encryption.service';
 import { OAuthService } from './oauth/oauth.service';
+import { unmaskHeaders } from '../common/utils/secret-headers';
 import {
   CreatePluginDto,
   UpdatePluginDto,
@@ -63,7 +64,51 @@ export class PluginsService {
   }
 
   async updatePlugin(id: number, dto: UpdatePluginDto) {
-    return this.prisma.plugin.update({ where: { id }, data: dto });
+    // Responses show data headers masked; a masked value sent back unchanged keeps the stored one.
+    if (dto.dataHeaders) {
+      const existing = await this.prisma.plugin.findUnique({ where: { id }, select: { dataHeaders: true } });
+      dto.dataHeaders = unmaskHeaders(dto.dataHeaders, existing?.dataHeaders as Record<string, string> | null) ?? undefined;
+    }
+    const plugin = await this.prisma.plugin.update({ where: { id }, data: dto });
+    // A field may have just been marked as secret: encrypt what instances already stored for it.
+    if (dto.settingsSchema) await this.sealPlainSecretSettings(id);
+    return plugin;
+  }
+
+  /**
+   * Moves instance settings that the plugin marks as secret, but that are
+   * stored in plain text, into the encrypted settings. Runs at start for all
+   * plugins (before 0.8.0 the field list was lost on save, so secrets of
+   * custom plugins ended up in plain text) and after a plugin is saved.
+   */
+  async sealPlainSecretSettings(pluginId?: number): Promise<number> {
+    const instances = await this.prisma.pluginInstance.findMany({
+      where: pluginId === undefined ? undefined : { pluginId },
+      include: { plugin: true },
+    });
+    let moved = 0;
+    for (const instance of instances) {
+      const schema = Array.isArray(instance.plugin.settingsSchema) ? (instance.plugin.settingsSchema as any[]) : [];
+      const secretKeys = new Set(schema.filter((f) => f && typeof f === 'object' && f.encrypted).map((f) => f.key));
+      const plain = { ...((instance.settings || {}) as Record<string, any>) };
+      const toSeal: Record<string, any> = {};
+      for (const key of Object.keys(plain)) {
+        const value = plain[key];
+        if (secretKeys.has(key) && value !== undefined && value !== null && value !== '') {
+          toSeal[key] = value;
+          delete plain[key];
+        }
+      }
+      if (Object.keys(toSeal).length === 0) continue;
+      const existing = (instance.settingsEncrypted || {}) as Record<string, string>;
+      await this.prisma.pluginInstance.update({
+        where: { id: instance.id },
+        data: { settings: plain, settingsEncrypted: { ...existing, ...this.encryption.encryptObject(toSeal) } },
+      });
+      moved += Object.keys(toSeal).length;
+    }
+    if (moved > 0) this.logger.log(`Encrypted ${moved} plugin setting(s) that were stored in plain text.`);
+    return moved;
   }
 
   async deletePlugin(id: number) {

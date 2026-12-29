@@ -20,6 +20,7 @@ export class PluginsModule implements OnModuleInit {
     try {
       await this.pluginsService.cleanupStalePlugins();
       await this.pluginsService.seedBuiltinPlugins();
+      await this.pluginsService.sealPlainSecretSettings();
     } catch {
       // Non-critical — skip if DB not ready
     }

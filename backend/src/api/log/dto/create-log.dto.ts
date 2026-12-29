@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
@@ -54,5 +55,7 @@ export class CreateLogDto {
   })
   @IsOptional()
   @IsArray()
+  // Without @Type(() => Object) the implicit conversion turns every entry into an empty array.
+  @Type(() => Object)
   logs?: any[];
 }

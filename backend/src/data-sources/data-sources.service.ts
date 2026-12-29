@@ -1,3 +1,4 @@
+import { maskHeaders, unmaskHeaders } from '../common/utils/secret-headers';
 import {
   Injectable,
   NotFoundException,
@@ -78,7 +79,7 @@ export class DataSourcesService {
           lastError: null,
         },
       });
-      return { ...result, headers: this.maskSensitiveHeaders(result.headers as Record<string, string> | null) };
+      return { ...result, headers: maskHeaders(result.headers as Record<string, string> | null) };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       const result = await this.prisma.dataSource.update({
@@ -88,7 +89,7 @@ export class DataSourcesService {
           lastFetchedAt: new Date(),
         },
       });
-      return { ...result, headers: this.maskSensitiveHeaders(result.headers as Record<string, string> | null) };
+      return { ...result, headers: maskHeaders(result.headers as Record<string, string> | null) };
     }
   }
 
@@ -118,7 +119,7 @@ export class DataSourcesService {
 
     const masked = dataSources.map(ds => ({
       ...ds,
-      headers: this.maskSensitiveHeaders(ds.headers as Record<string, string> | null),
+      headers: maskHeaders(ds.headers as Record<string, string> | null),
     }));
 
     return wrapPaginatedResponse(masked, total, page, limit);
@@ -141,7 +142,7 @@ export class DataSourcesService {
 
     return {
       ...dataSource,
-      headers: this.maskSensitiveHeaders(dataSource.headers as Record<string, string> | null),
+      headers: maskHeaders(dataSource.headers as Record<string, string> | null),
     };
   }
 
@@ -158,7 +159,7 @@ export class DataSourcesService {
           where: { id: dto.dataSourceId },
         });
         if (existing) {
-          headers = this.unmaskedHeaders(headers, existing.headers as Record<string, string> | null);
+          headers = unmaskHeaders(headers, existing.headers as Record<string, string> | null);
         }
       }
 
@@ -397,7 +398,7 @@ export class DataSourcesService {
     }
 
     // Preserve original header values when masked values are submitted
-    const headers = this.unmaskedHeaders(
+    const headers = unmaskHeaders(
       updateDataSourceDto.headers as Record<string, string> | null,
       dataSource.headers as Record<string, string> | null,
     );
@@ -419,7 +420,7 @@ export class DataSourcesService {
 
     this.logger.log(`Data source updated: ${updatedDataSource.name}`);
 
-    return { ...updatedDataSource, headers: this.maskSensitiveHeaders(updatedDataSource.headers as Record<string, string> | null) };
+    return { ...updatedDataSource, headers: maskHeaders(updatedDataSource.headers as Record<string, string> | null) };
   }
 
   /**
@@ -545,7 +546,7 @@ export class DataSourcesService {
       return {
         success: true,
         data,
-        dataSource: { ...updatedDataSource, headers: this.maskSensitiveHeaders(updatedDataSource.headers as Record<string, string> | null) },
+        dataSource: { ...updatedDataSource, headers: maskHeaders(updatedDataSource.headers as Record<string, string> | null) },
       };
     } catch (error) {
       const errorMessage =
@@ -596,41 +597,6 @@ export class DataSourcesService {
     }
 
     throw new Error(`Unknown data source type: ${dataSource.type}`);
-  }
-
-  /**
-   * Mask sensitive values in headers to prevent leaking API keys/tokens in responses
-   */
-  private maskSensitiveHeaders(headers: Record<string, string> | null): Record<string, string> | null {
-    if (!headers) return null;
-    const sensitiveKeys = ['authorization', 'x-api-key', 'api-key', 'token', 'bearer', 'secret'];
-    const masked = { ...headers };
-    for (const key of Object.keys(masked)) {
-      if (sensitiveKeys.some(s => key.toLowerCase().includes(s))) {
-        const val = masked[key];
-        masked[key] = val && val.length > 4 ? val.slice(0, 4) + '••••••••' : '••••••••';
-      }
-    }
-    return masked;
-  }
-
-  /**
-   * Restore original header values where the submitted value is still masked.
-   * If a header value contains '••••••••', it was not changed by the user — keep the DB value.
-   */
-  private unmaskedHeaders(
-    submitted: Record<string, string> | null,
-    existing: Record<string, string> | null,
-  ): Record<string, string> | null {
-    if (!submitted) return submitted;
-    if (!existing) return submitted;
-    const result = { ...submitted };
-    for (const key of Object.keys(result)) {
-      if (result[key]?.includes('••••••••') && existing[key]) {
-        result[key] = existing[key];
-      }
-    }
-    return result;
   }
 
   /**

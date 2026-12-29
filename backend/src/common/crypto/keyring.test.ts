@@ -101,12 +101,12 @@ describe('sealing and opening', () => {
   const keyring = new Keyring({ keyFile: join(dir, 'seal', '.inker-key') });
 
   it('seals a JSON value and opens it at any depth of a result', () => {
-    const sealed = keyring.sealJson({ Authorization: 'Bearer abc' }) as any;
+    const sealed = keyring.sealJson({ Authorization: 'Bearer SECRET-ABC' }) as any;
     expect(Object.keys(sealed)).toEqual(['$enc']);
-    expect(JSON.stringify(sealed)).not.toContain('abc');
+    expect(JSON.stringify(sealed)).not.toContain('SECRET-ABC');
 
     const result = [{ id: 1, dataSource: { headers: sealed, url: 'http://x' } }];
-    expect(keyring.openDeep(result)).toEqual([{ id: 1, dataSource: { headers: { Authorization: 'Bearer abc' }, url: 'http://x' } }]);
+    expect(keyring.openDeep(result)).toEqual([{ id: 1, dataSource: { headers: { Authorization: 'Bearer SECRET-ABC' }, url: 'http://x' } }]);
   });
 
   it('seals a text value and opens it', () => {
@@ -134,13 +134,13 @@ describe('sealWrite', () => {
   const keyring = new Keyring({ keyFile: join(dir, 'write', '.inker-key') });
 
   it('seals data source headers on create, update and upsert', () => {
-    const create = { data: { name: 'x', headers: { 'X-Api-Key': 'k1' } } };
+    const create = { data: { name: 'x', headers: { 'X-Api-Key': 'SECRET-ONE' } } };
     sealWrite('DataSource', 'create', create, keyring);
-    expect(JSON.stringify(create)).not.toContain('k1');
+    expect(JSON.stringify(create)).not.toContain('SECRET-ONE');
 
-    const upsert = { where: { id: 1 }, create: { headers: { a: 'k2' } }, update: { headers: { a: 'k3' } } };
+    const upsert = { where: { id: 1 }, create: { headers: { a: 'SECRET-TWO' } }, update: { headers: { a: 'SECRET-THREE' } } };
     sealWrite('DataSource', 'upsert', upsert, keyring);
-    expect(JSON.stringify(upsert)).not.toMatch(/k2|k3/);
+    expect(JSON.stringify(upsert)).not.toMatch(/SECRET-TWO|SECRET-THREE/);
   });
 
   it('seals plugin data headers', () => {

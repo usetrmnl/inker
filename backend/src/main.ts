@@ -1,6 +1,5 @@
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
@@ -10,8 +9,10 @@ import { WinstonModule } from 'nest-winston';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { MaskSecretsInterceptor } from './common/interceptors/mask-secrets.interceptor';
 import { createLoggerConfig } from './config/logger.config';
 import { APP_VERSION } from './common/utils/version';
+import { createValidationPipe } from './common/validation';
 import { AccountService } from './auth/account.service';
 import {
   corsOptions,
@@ -62,22 +63,13 @@ async function bootstrap() {
   });
 
   // Global pipes
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: {
-        enableImplicitConversion: true,
-      },
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
 
   // Global filters
   app.useGlobalFilters(new HttpExceptionFilter());
 
   // Global interceptors
-  app.useGlobalInterceptors(new TransformInterceptor());
+  app.useGlobalInterceptors(new MaskSecretsInterceptor(), new TransformInterceptor());
 
   // Swagger documentation setup
   if (environment !== 'production') {
