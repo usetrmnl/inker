@@ -1,21 +1,21 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { PinAuthGuard } from './pin-auth.guard';
+import { SessionGuard } from './session.guard';
 import { createMock } from '../../test/mocks/helpers';
 import { UnauthorizedException } from '@nestjs/common';
 
-describe('PinAuthGuard', () => {
-  let guard: PinAuthGuard;
+describe('SessionGuard', () => {
+  let guard: SessionGuard;
   let mockReflector: any;
-  let mockPinAuthService: any;
+  let mockSessionService: any;
 
   beforeEach(() => {
     mockReflector = {
       getAllAndOverride: createMock().mockReturnValue(false),
     };
-    mockPinAuthService = {
+    mockSessionService = {
       validateSession: createMock().mockReturnValue(true),
     };
-    guard = new PinAuthGuard(mockReflector, mockPinAuthService);
+    guard = new SessionGuard(mockReflector, mockSessionService);
   });
 
   const createMockContext = (authHeader?: string) => ({
@@ -45,7 +45,7 @@ describe('PinAuthGuard', () => {
   });
 
   it('should throw when session is invalid', () => {
-    mockPinAuthService.validateSession.mockReturnValue(false);
+    mockSessionService.validateSession.mockReturnValue(false);
     const context = createMockContext('Bearer invalid-token');
     expect(() => guard.canActivate(context as any)).toThrow(UnauthorizedException);
   });
@@ -53,6 +53,6 @@ describe('PinAuthGuard', () => {
   it('should allow valid session token', () => {
     const context = createMockContext('Bearer valid-token');
     expect(guard.canActivate(context as any)).toBe(true);
-    expect(mockPinAuthService.validateSession.calls[0][0]).toBe('valid-token');
+    expect(mockSessionService.validateSession.calls[0][0]).toBe('valid-token');
   });
 });

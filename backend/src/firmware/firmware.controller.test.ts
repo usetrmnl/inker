@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { FirmwareController } from './firmware.controller';
 import { FirmwareService } from './firmware.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('FirmwareController (e2e)', () => {
@@ -38,7 +38,7 @@ describe('FirmwareController (e2e)', () => {
         { provide: FirmwareService, useValue: mockFirmwareService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

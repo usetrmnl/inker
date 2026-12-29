@@ -39,7 +39,9 @@ export const configuration = () => ({
   },
 
   admin: {
-    pin: process.env.ADMIN_PIN || '1111',
+    // Only for installs from before accounts: the PIN may be used once to
+    // create the account (see auth/account.service.ts). It no longer signs in.
+    pin: process.env.ADMIN_PIN,
   },
 
   encryption: {

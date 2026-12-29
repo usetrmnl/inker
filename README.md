@@ -89,7 +89,6 @@ services:
       - uploads_data:/app/uploads
     environment:
       TZ: UTC
-      ADMIN_PIN: "1111"  # Quotes required — YAML strips leading zeros without them
 
 volumes:
   uploads_data:
@@ -99,7 +98,28 @@ volumes:
 docker compose up -d
 ```
 
-Open **http://your-server-ip** and log in with PIN `1111`. Then set your own `ADMIN_PIN` and an `ENCRYPTION_KEY` (see [Configuration](#configuration)). Inker is meant for your home network: don't expose it to the internet without a VPN or an authenticating reverse proxy in front.
+### First start: create your account
+
+Open **http://your-server-ip**. Inker has no account yet and asks you to create one: a username and a password of at
+least 8 characters. To prove the Inker is yours, it asks for the **setup code** it prints in its log:
+
+```bash
+docker logs inker | grep "setup code"
+```
+
+**Upgrading from a version with `ADMIN_PIN`?** The PIN no longer signs in. On the first visit after the update, create
+the account with the setup code, or with the `ADMIN_PIN` your Inker was started with (unless that was the default
+`1111`, which everyone knows). Afterwards you can remove `ADMIN_PIN` from your setup.
+
+**Forgot the password?** This deletes the account (only the username and password; devices, screens and all other data
+stay), and Inker asks to create it again with a new setup code:
+
+```bash
+docker exec -it inker inker-reset-password
+```
+
+Change the password under **Settings → Account**. Inker is meant for your home network: don't expose it to the internet
+without a VPN or an authenticating reverse proxy in front.
 
 > **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data. The database is never served over the web; only the picture and firmware folders in `uploads/` are.
 
@@ -123,8 +143,8 @@ Two limits:
   (`0.0.0.0:80:80`). Keep that form if you write your own setup.
 
 **To open Inker to the internet anyway**, set `LOCAL_NETWORK_ONLY=false`. Anyone who finds it can then try to sign
-in, and a signed-in admin can run code inside the container, so first set a long `ADMIN_PIN` that isn't `1111`, and
-preferably put an authenticating reverse proxy in front. A VPN is still the safer way.
+in, and a signed-in admin can run code inside the container, so use a long password, and preferably put an
+authenticating reverse proxy in front. A VPN is still the safer way.
 
 **Names Inker answers.** The web app and its API answer IP addresses, `localhost`, single names such as `inker`, and
 home-network names ending in `.local`, `.lan`, `.home`, `.home.arpa` or `.internal`. That stops other websites from
@@ -136,7 +156,7 @@ name …". Devices are not affected: their paths work under any name.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `ADMIN_PIN` | Login PIN. **Change it**: anyone who can reach Inker can sign in with `1111`. Use more than 4 digits. | `1111` |
+| `ADMIN_PIN` | No longer signs in. Only on an upgraded install: may be used once, instead of the setup code, to create the account (not `1111`). | none |
 | `ENCRYPTION_KEY` | Key for stored plugin secrets. Without it, the PIN is used as the key, and changing the PIN makes those secrets unreadable (re-enter them). Set a long random value, e.g. `openssl rand -hex 32`, and keep it. | derived from `ADMIN_PIN` |
 | `TZ` | Timezone for widgets | `UTC` |
 | `INKER_PORT` | External port (for custom port mapping, e.g. `INKER_PORT=800`) | `80` |
@@ -150,7 +170,6 @@ docker run -d \
   --name inker \
   --restart unless-stopped \
   -p 0.0.0.0:80:80 \
-  -e ADMIN_PIN="1111" \
   -e TZ=Europe/Warsaw \
   -v inker_uploads:/app/uploads \
   wojooo/inker:latest

@@ -3,6 +3,7 @@ import { MainLayout } from '../../components/layout';
 import { DeviceConnection } from '../../components/settings/DeviceConnection';
 import { WelcomeScreenSettings } from '../../components/settings/WelcomeScreenSettings';
 import { ApiSettings } from '../../components/settings/ApiSettings';
+import { AccountSettings } from '../../components/settings/AccountSettings';
 import { Card } from '../../components/common';
 import { settingsService } from '../../services/api';
 import { useNotification } from '../../contexts/NotificationContext';
@@ -91,7 +92,6 @@ function NetworkSettings() {
 
 /**
  * Settings page component
- * Simplified for PIN-based auth (no user accounts)
  */
 export function Settings() {
 
@@ -157,6 +157,19 @@ export function Settings() {
             <h2 className="text-xl font-semibold text-text-primary">Network Security</h2>
           </div>
           <NetworkSettings />
+        </div>
+
+        {/* Account Section */}
+        <div className="space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-br from-accent-light to-bg-muted rounded-xl">
+              <svg className="w-5 h-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <h2 className="text-xl font-semibold text-text-primary">Account</h2>
+          </div>
+          <AccountSettings />
         </div>
 
         {/* Server & Troubleshooting Section */}

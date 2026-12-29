@@ -1,18 +1,20 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { PinAuthService } from './pin-auth.service';
+import { SessionService } from './session.service';
+import { AccountService } from './account.service';
 import { AuthController } from './auth.controller';
-import { PinAuthGuard } from './guards/pin-auth.guard';
+import { SessionGuard } from './guards/session.guard';
 
 @Module({
   controllers: [AuthController],
   providers: [
-    PinAuthService,
+    SessionService,
+    AccountService,
     {
       provide: APP_GUARD,
-      useClass: PinAuthGuard,
+      useClass: SessionGuard,
     },
   ],
-  exports: [PinAuthService],
+  exports: [SessionService, AccountService],
 })
 export class AuthModule {}

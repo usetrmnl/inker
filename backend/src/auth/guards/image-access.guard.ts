@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
-import { PinAuthService } from '../pin-auth.service';
+import { SessionService } from '../session.service';
 import { verifySignedPath } from '../../common/utils/signed-url';
 
 /**
@@ -12,7 +12,7 @@ import { verifySignedPath } from '../../common/utils/signed-url';
  */
 @Injectable()
 export class ImageAccessGuard implements CanActivate {
-  constructor(private readonly pinAuthService: PinAuthService) {}
+  constructor(private readonly sessionService: SessionService) {}
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
@@ -23,7 +23,7 @@ export class ImageAccessGuard implements CanActivate {
     const header = req.headers.authorization;
     const bearer = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : undefined;
     const token = typeof req.query.token === 'string' ? req.query.token : bearer;
-    if (token && token.length <= 128 && this.pinAuthService.validateSession(token)) return true;
+    if (token && token.length <= 128 && this.sessionService.validateSession(token)) return true;
 
     throw new UnauthorizedException('Sign in, or use the link Inker gave the device');
   }

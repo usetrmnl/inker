@@ -165,7 +165,6 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV NODE_ENV=production \
     PORT=3002 \
     DATABASE_URL=file:/app/uploads/inker.db \
-    ADMIN_PIN="1111" \
     LOCAL_NETWORK_ONLY=true \
     LOG_LEVEL=info
 
@@ -205,6 +204,11 @@ COPY docker/cont-init.d/ /etc/cont-init.d/
 COPY docker/services.d/ /etc/services.d/
 RUN chmod +x /etc/cont-init.d/* && \
     chmod +x /etc/services.d/*/run
+
+# Forgot the password: docker exec -it inker inker-reset-password
+COPY docker/inker-reset-password /usr/local/bin/inker-reset-password
+COPY docker/reset-account.ts /app/scripts/reset-account.ts
+RUN chmod 755 /usr/local/bin/inker-reset-password
 
 # Create required directories
 RUN mkdir -p /app/uploads/screens /app/uploads/firmware /app/uploads/widgets \

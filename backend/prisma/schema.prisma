@@ -281,6 +281,17 @@ model DeviceScreenAssignment {
   @@map("device_screen_assignments")
 }
 
+// The account that signs in to Inker (created at first start; replaces ADMIN_PIN)
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String   @map("password_hash") // argon2id, from Bun.password
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
 // Application Settings - key/value store for configuration
 model Setting {
   id        Int      @id @default(autoincrement())

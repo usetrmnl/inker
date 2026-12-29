@@ -5,7 +5,7 @@
 case "$(echo "${LOCAL_NETWORK_ONLY:-true}" | tr '[:upper:]' '[:lower:]')" in
     false|0|no|off)
         echo 'set $inker_refuse 0;' > /etc/nginx/inker/access.conf
-        echo "[nginx] WARNING: LOCAL_NETWORK_ONLY=false, Inker answers the internet too. Change ADMIN_PIN and keep it long."
+        echo "[nginx] WARNING: LOCAL_NETWORK_ONLY=false, Inker answers the internet too. Use a long password."
         ;;
     *)
         echo 'set $inker_refuse $inker_outside;' > /etc/nginx/inker/access.conf

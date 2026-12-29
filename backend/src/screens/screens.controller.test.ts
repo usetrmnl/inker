@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { ScreensController } from './screens.controller';
 import { ScreensService } from './screens.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('ScreensController (e2e)', () => {
@@ -37,7 +37,7 @@ describe('ScreensController (e2e)', () => {
         { provide: ScreensService, useValue: mockScreensService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

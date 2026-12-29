@@ -1,25 +1,63 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../../components/common';
+import { Button, Input } from '../../components/common';
+import { authService } from '../../services/api';
+
+const PASSWORD_MIN_LENGTH = 8;
 
 /**
- * Login page component - simplified for PIN-based auth
- * Uses CSS variables for easy theme customization
+ * Login page. At first start there is no account yet: the page then asks to
+ * create it, with the setup code from the container log (or, on an install
+ * upgraded from the PIN days, the old ADMIN_PIN).
  */
 export function Login() {
-  const [pin, setPin] = useState('');
-  const { login, isLoading, error } = useAuth();
+  const [mode, setMode] = useState<'checking' | 'setup' | 'login'>('checking');
+  const [pinAccepted, setPinAccepted] = useState(false);
+  const [code, setCode] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const { login, setup, isLoading, error, clearError } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    authService
+      .status()
+      .then((status) => {
+        setPinAccepted(status.pinAccepted);
+        setMode(status.setupRequired ? 'setup' : 'login');
+      })
+      .catch(() => setMode('login'));
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    clearError();
 
-    const result = await login(pin);
+    if (mode === 'setup') {
+      if (password.length < PASSWORD_MIN_LENGTH) {
+        setFormError(`The password needs at least ${PASSWORD_MIN_LENGTH} characters`);
+        return;
+      }
+      if (password !== confirm) {
+        setFormError('The two passwords are not the same');
+        return;
+      }
+    }
+
+    const result = mode === 'setup' ? await setup(code, username, password) : await login(username, password);
     if (result.success) {
       navigate('/dashboard');
+    } else if (mode === 'setup' && /already exists/i.test(result.error ?? '')) {
+      setMode('login');
     }
   };
+
+  const shownError = formError ?? error;
+  const isSetup = mode === 'setup';
 
   return (
     <div className="min-h-screen flex">
@@ -100,33 +138,69 @@ export function Login() {
           {/* Form Header */}
           <div className="mb-8">
             <h2 className="text-3xl font-bold text-text-primary mb-2">
-              Welcome back
+              {isSetup ? 'Create your account' : 'Welcome back'}
             </h2>
             <p className="text-text-muted">
-              Enter your PIN to access the dashboard
+              {mode === 'checking'
+                ? 'One moment…'
+                : isSetup
+                  ? 'Inker has no account yet. Choose the username and password you will sign in with.'
+                  : 'Sign in to access the dashboard'}
             </p>
           </div>
 
-          {/* Login Form */}
+          {/* Login / Setup Form */}
+          {mode !== 'checking' && (
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="pin" className="block text-sm font-medium text-text-secondary mb-1.5">
-                PIN
-              </label>
-              <input
-                id="pin"
-                type="password"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
+            {isSetup && (
+              <Input
+                id="setup-code"
+                label={pinAccepted ? 'Setup code or current PIN' : 'Setup code'}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
                 required
-                autoComplete="current-password"
-                placeholder="Enter your PIN"
-                className="w-full px-4 py-3 rounded-xl border-2 border-border-light bg-bg-input text-text-primary placeholder-text-placeholder focus:border-accent focus:ring-4 focus:ring-accent/10 transition-all outline-none text-center text-lg tracking-widest"
+                autoComplete="off"
+                placeholder="ABCD-EFGH-JKMN"
+                helperText={
+                  pinAccepted
+                    ? 'The setup code is in the container log (docker logs inker). The ADMIN_PIN Inker was started with works too.'
+                    : 'Find it in the container log: docker logs inker'
+                }
               />
-            </div>
+            )}
+            <Input
+              id="username"
+              label="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              autoComplete="username"
+              placeholder={isSetup ? 'e.g. admin' : 'Username'}
+            />
+            <Input
+              id="password"
+              label="Password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete={isSetup ? 'new-password' : 'current-password'}
+              placeholder={isSetup ? `At least ${PASSWORD_MIN_LENGTH} characters` : 'Password'}
+            />
+            {isSetup && (
+              <Input
+                id="password-confirm"
+                label="Repeat password"
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+                autoComplete="new-password"
+              />
+            )}
 
             {/* Error Message */}
-            {error && (
+            {shownError && (
               <div className="p-4 rounded-xl bg-status-error-bg border border-status-error-border">
                 <div className="flex items-center gap-3">
                   <div className="flex-shrink-0 p-1.5 bg-status-error-border/30 rounded-lg">
@@ -138,7 +212,7 @@ export function Login() {
                       />
                     </svg>
                   </div>
-                  <p className="text-sm font-medium text-status-error-text">{error}</p>
+                  <p className="text-sm font-medium text-status-error-text">{shownError}</p>
                 </div>
               </div>
             )}
@@ -157,11 +231,11 @@ export function Login() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Signing in...
+                  {isSetup ? 'Creating the account...' : 'Signing in...'}
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-2">
-                  Sign in
+                  {isSetup ? 'Create account' : 'Sign in'}
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
@@ -169,6 +243,13 @@ export function Login() {
               )}
             </Button>
           </form>
+          )}
+
+          {mode === 'login' && (
+            <p className="mt-6 text-sm text-text-muted text-center">
+              Forgot the password? Run <code className="font-mono">docker exec -it inker inker-reset-password</code>
+            </p>
+          )}
 
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { Injectable, ExecutionContext, CanActivate, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
-import { PinAuthService } from '../pin-auth.service';
+import { SessionService } from '../session.service';
 
 /**
  * PIN Authentication Guard
@@ -9,10 +9,10 @@ import { PinAuthService } from '../pin-auth.service';
  * Validates session token from Authorization header
  */
 @Injectable()
-export class PinAuthGuard implements CanActivate {
+export class SessionGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
-    private pinAuthService: PinAuthService,
+    private sessionService: SessionService,
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -35,7 +35,7 @@ export class PinAuthGuard implements CanActivate {
     }
 
     // Validate session token
-    const isValid = this.pinAuthService.validateSession(token);
+    const isValid = this.sessionService.validateSession(token);
     if (!isValid) {
       throw new UnauthorizedException('Invalid or expired session');
     }

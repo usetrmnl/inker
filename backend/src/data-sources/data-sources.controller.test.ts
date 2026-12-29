@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { DataSourcesController } from './data-sources.controller';
 import { DataSourcesService } from './data-sources.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('DataSourcesController (e2e)', () => {
@@ -48,7 +48,7 @@ describe('DataSourcesController (e2e)', () => {
         { provide: DataSourcesService, useValue: mockDataSourcesService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

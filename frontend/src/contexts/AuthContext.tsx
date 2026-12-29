@@ -143,22 +143,29 @@ export function useAuth() {
   const state = useAuthState();
   const dispatch = useAuthDispatch();
 
-  // Login function - now takes PIN instead of email/password
-  const login = async (pin: string) => {
+  // Signs in with the token one of these calls returns
+  const signIn = async (getToken: () => Promise<{ token: string }>, fallbackError: string) => {
     dispatch({ type: 'LOGIN_START' });
     try {
-      const response = await authService.login(pin);
+      const response = await getToken();
       dispatch({
         type: 'LOGIN_SUCCESS',
         payload: { token: response.token },
       });
       return { success: true };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Login failed';
+      const errorMessage = error instanceof Error ? error.message : fallbackError;
       dispatch({ type: 'LOGIN_FAILURE', payload: errorMessage });
       return { success: false, error: errorMessage };
     }
   };
+
+  const login = (username: string, password: string) =>
+    signIn(() => authService.login(username, password), 'Login failed');
+
+  // First start: create the account, then be signed in
+  const setup = (code: string, username: string, password: string) =>
+    signIn(() => authService.setup(code, username, password), 'Could not create the account');
 
   // Logout function
   const logout = async () => {
@@ -178,6 +185,7 @@ export function useAuth() {
   return {
     ...state,
     login,
+    setup,
     logout,
     clearError,
   };

@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { DashboardController } from './dashboard.controller';
 import { DashboardService } from './dashboard.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('DashboardController (e2e)', () => {
@@ -28,7 +28,7 @@ describe('DashboardController (e2e)', () => {
         { provide: DashboardService, useValue: mockDashboardService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

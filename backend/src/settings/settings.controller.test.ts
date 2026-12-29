@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { SettingsController } from './settings.controller';
 import { SettingsService } from './settings.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('SettingsController (e2e)', () => {
@@ -29,7 +29,7 @@ describe('SettingsController (e2e)', () => {
         { provide: SettingsService, useValue: mockSettingsService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

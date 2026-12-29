@@ -84,15 +84,43 @@ function getErrorMessage(error: unknown): string {
   return 'An unexpected error occurred';
 }
 
-// Authentication Service - simplified for PIN-based auth
+// Authentication Service - one account with username and password
 export const authService = {
-  async login(pin: string): Promise<{ token: string }> {
+  /** Whether the account still has to be created (first start). */
+  async status(): Promise<{ setupRequired: boolean; pinAccepted: boolean }> {
+    try {
+      const response = await apiClient.get<ApiResponse<{ setupRequired: boolean; pinAccepted: boolean }>>('/auth/status');
+      return response.data.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  /** Creates the account with the setup code (or the old PIN) and signs in. */
+  async setup(code: string, username: string, password: string): Promise<{ token: string }> {
+    try {
+      const response = await apiClient.post<ApiResponse<{ token: string }>>('/auth/setup', { code, username, password });
+      return { token: response.data.data.token };
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  async login(username: string, password: string): Promise<{ token: string }> {
     try {
       const response = await apiClient.post<ApiResponse<{ token: string }>>(
         '/auth/login',
-        { pin }
+        { username, password }
       );
       return { token: response.data.data.token };
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    try {
+      await apiClient.post('/auth/change-password', { currentPassword, newPassword });
     } catch (error) {
       throw new Error(getErrorMessage(error));
     }

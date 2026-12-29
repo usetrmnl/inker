@@ -3,7 +3,7 @@ import { Controller, Get, INestApplication, Param, UseGuards } from '@nestjs/com
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ImageAccessGuard } from './image-access.guard';
-import { PinAuthService } from '../pin-auth.service';
+import { SessionService } from '../session.service';
 import { signUrl, verifySignedPath } from '../../common/utils/signed-url';
 
 @Controller('api/plugins/instances')
@@ -22,7 +22,7 @@ describe('ImageAccessGuard (e2e)', () => {
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
       controllers: [RenderController],
-      providers: [{ provide: PinAuthService, useValue: { validateSession: (t: string) => t === 'good-session' } }],
+      providers: [{ provide: SessionService, useValue: { validateSession: (t: string) => t === 'good-session' } }],
     }).compile();
     app = fixture.createNestApplication();
     await app.init();

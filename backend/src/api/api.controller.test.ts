@@ -9,7 +9,7 @@ import { SetupService } from './setup/setup.service';
 import { LogService } from './log/log.service';
 import { ScreenRendererService } from '../screen-designer/services/screen-renderer.service';
 import { ConfigService } from '@nestjs/config';
-import { PinAuthService } from '../auth/pin-auth.service';
+import { SessionService } from '../auth/session.service';
 
 describe('ApiController (e2e)', () => {
   let app: INestApplication;
@@ -56,7 +56,7 @@ describe('ApiController (e2e)', () => {
         { provide: LogService, useValue: mockLogService },
         { provide: ScreenRendererService, useValue: mockScreenRendererService },
         { provide: ConfigService, useValue: { get: (key: string, defaultValue?: unknown) => defaultValue } },
-        { provide: PinAuthService, useValue: { validateSession: () => false } },
+        { provide: SessionService, useValue: { validateSession: () => false } },
       ],
     }).compile();
 

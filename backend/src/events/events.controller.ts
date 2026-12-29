@@ -11,7 +11,7 @@ import {
 import { Observable, interval, map, merge } from 'rxjs';
 import { Public } from '../common/decorators/public.decorator';
 import { EventsService, DeviceEvent } from './events.service';
-import { PinAuthService } from '../auth/pin-auth.service';
+import { SessionService } from '../auth/session.service';
 
 interface MessageEvent {
   data: string;
@@ -23,7 +23,7 @@ export class EventsController {
 
   constructor(
     private eventsService: EventsService,
-    private pinAuthService: PinAuthService,
+    private sessionService: SessionService,
   ) {}
 
   /**
@@ -41,7 +41,7 @@ export class EventsController {
       throw new UnauthorizedException('Authentication token required');
     }
 
-    if (!this.pinAuthService.validateSession(token)) {
+    if (!this.sessionService.validateSession(token)) {
       this.logger.warn('Invalid SSE authentication token');
       throw new UnauthorizedException('Invalid authentication token');
     }
@@ -69,7 +69,7 @@ export class EventsController {
   /**
    * Endpoint to manually trigger device notifications
    * Used by frontend after mutations
-   * Protected by global PinAuthGuard
+   * Protected by global SessionGuard
    */
   @Post('notify')
   async notify(

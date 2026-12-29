@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
@@ -22,9 +23,15 @@ async function bootstrap() {
   // Create logger instance
   const logger = WinstonModule.createLogger(createLoggerConfig());
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger,
   });
+
+  // nginx, on the same machine, names the visitor in X-Forwarded-For. Trust
+  // only that hop, so req.ip is the visitor and the sign-in limit counts per
+  // visitor, not for everyone at once. nginx appends the address itself, so
+  // a visitor cannot fake it.
+  app.set('trust proxy', 'loopback');
 
   // Get config service
   const configService = app.get(ConfigService);
@@ -105,13 +112,8 @@ async function bootstrap() {
   await app.listen(port, '127.0.0.1');
   logger.log(`Inker Server running in ${environment} mode on 127.0.0.1:${port}`);
 
-  // Warn if using default PIN
-  const adminPin = process.env.ADMIN_PIN || '1111';
   if (allowedOrigins === '*') {
     logger.warn('WARNING: CORS_ORIGINS=* lets every website use Inker through the browser of whoever is signed in. Name the sites instead.');
-  }
-  if (adminPin === '1111') {
-    logger.warn('WARNING: Using default ADMIN_PIN "1111". Change it via the ADMIN_PIN environment variable for security.');
   }
 
   if (environment !== 'production') {

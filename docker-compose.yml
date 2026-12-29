@@ -12,7 +12,6 @@ services:
       - uploads_data:/app/uploads
     environment:
       TZ: ${TZ:-UTC}
-      ADMIN_PIN: "${ADMIN_PIN:-1111}"
       INKER_PORT: "${INKER_PORT:-80}"
       # Set to false to let Inker answer the internet too (see README, Network access).
       LOCAL_NETWORK_ONLY: "${LOCAL_NETWORK_ONLY:-true}"

@@ -4,7 +4,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { CustomWidgetsController } from './custom-widgets.controller';
 import { CustomWidgetsService } from './custom-widgets.service';
-import { PinAuthGuard } from '../auth/guards/pin-auth.guard';
+import { SessionGuard } from '../auth/guards/session.guard';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 
 describe('CustomWidgetsController (e2e)', () => {
@@ -48,7 +48,7 @@ describe('CustomWidgetsController (e2e)', () => {
         { provide: CustomWidgetsService, useValue: mockCustomWidgetsService },
       ],
     })
-      .overrideGuard(PinAuthGuard)
+      .overrideGuard(SessionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
