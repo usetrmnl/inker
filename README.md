@@ -149,6 +149,11 @@ pointing their own name at your Inker (DNS rebinding). If you open Inker under a
 `inker.example.com` through a reverse proxy, add it to `ALLOWED_HOSTS`; otherwise you get "Inker does not answer the
 name …". Devices are not affected: their paths work under any name.
 
+**Addresses Inker fetches.** Data sources, plugins and Grafana only reach addresses on the internet. To use a
+service on your own network (Home Assistant, n8n, a Grafana server), turn on **Allow local network addresses** in
+Settings. Inker itself (`localhost`, `127.0.0.1`) and the cloud metadata address stay blocked either way, so give
+your Grafana by its network address, e.g. `http://192.168.1.10:3000`.
+
 ## Stored secrets
 
 Data source headers, plugin API keys, OAuth tokens and the GitHub token are stored encrypted

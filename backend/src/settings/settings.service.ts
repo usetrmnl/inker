@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { UrlSafetyOptions } from '../common/utils/url-safety';
 
 // Known setting keys
 export const SETTING_KEYS = {
@@ -98,6 +99,12 @@ export class SettingsService {
   /**
    * Get GitHub token (convenience method)
    */
+  /** What user-given URLs may point to (data sources, plugins, Grafana, screens from a URL). */
+  async getUrlSafetyOptions(): Promise<UrlSafetyOptions> {
+    const value = await this.get(SETTING_KEYS.ALLOW_LOCAL_NETWORK);
+    return { allowLocalNetwork: value === 'true' };
+  }
+
   async getGitHubToken(): Promise<string | null> {
     return this.get(SETTING_KEYS.GITHUB_TOKEN);
   }

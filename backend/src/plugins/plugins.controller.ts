@@ -13,6 +13,7 @@ import {
   HttpStatus,
   Logger,
   NotFoundException,
+  BadRequestException,
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -570,18 +571,24 @@ export class PluginsController {
   // Grafana proxy
   // ========================
 
+  /** Grafana API request through the service (same address checks as data sources). */
+  private async grafana(baseUrl: string, path: string, apiKey: string): Promise<any> {
+    try {
+      return await this.pluginsService.grafanaApi(baseUrl, path, apiKey);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.startsWith('Grafana returned')) throw new NotFoundException(message);
+      throw new BadRequestException(message);
+    }
+  }
+
   @Post('grafana/dashboards')
   @ApiOperation({ summary: 'List Grafana dashboards via parent instance' })
   async grafanaDashboards(@Body() body: { instanceId: number }) {
     const conn = await this.pluginsService.getGrafanaConnectionById(body.instanceId);
     if (!conn.grafana_url || !conn.api_key) throw new NotFoundException('Grafana connection not configured');
     const baseUrl = conn.grafana_url.replace(/\/+$/, '');
-    const resp = await fetch(`${baseUrl}/api/search?limit=1000`, {
-      headers: { Authorization: `Bearer ${conn.api_key}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!resp.ok) throw new NotFoundException(`Grafana returned ${resp.status}: ${resp.statusText}`);
-    const results = await resp.json();
+    const results = await this.grafana(baseUrl, '/api/search?limit=1000', conn.api_key);
     return results
       .filter((d: any) => d.type === 'dash-db')
       .map((d: any) => ({ uid: d.uid, title: d.folderTitle ? `${d.folderTitle} / ${d.title}` : d.title, uri: d.uri }));
@@ -593,12 +600,7 @@ export class PluginsController {
     const conn = await this.pluginsService.getGrafanaConnectionById(body.instanceId);
     if (!conn.grafana_url || !conn.api_key) throw new NotFoundException('Grafana connection not configured');
     const baseUrl = conn.grafana_url.replace(/\/+$/, '');
-    const resp = await fetch(`${baseUrl}/api/dashboards/uid/${body.dashboard_uid}`, {
-      headers: { Authorization: `Bearer ${conn.api_key}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!resp.ok) throw new NotFoundException(`Grafana returned ${resp.status}: ${resp.statusText}`);
-    const data = await resp.json();
+    const data = await this.grafana(baseUrl, `/api/dashboards/uid/${encodeURIComponent(body.dashboard_uid)}`, conn.api_key);
     const panels: { id: string | number; title: string; type: string; section: string | null }[] = [];
     const extractPanels = (list: any[]) => {
       for (const p of list || []) {

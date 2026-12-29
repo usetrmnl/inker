@@ -17,7 +17,7 @@ import type { Sharp, FitEnum } from 'sharp';
 const sharp = (sharpModule as any).default || sharpModule;
 import puppeteer, { Browser } from 'puppeteer';
 import QRCode from 'qrcode';
-import { validateUrlSafety, UrlSafetyOptions } from '../../common/utils/url-safety';
+import { validateUrlSafety, gotoSafely, UrlSafetyOptions } from '../../common/utils/url-safety';
 import { encodeBmp1bit, encodeGray4Bmp, quantizeGray16 } from '../../common/utils/bmp1bit.util';
 import { SETTING_KEYS } from '../../settings/settings.service';
 import type { ScreenDesign, ScreenWidget, WidgetTemplate } from '@prisma/client';
@@ -126,9 +126,8 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
     private settingsService: SettingsService,
   ) {}
 
-  private async getUrlSafetyOptions(): Promise<UrlSafetyOptions> {
-    const value = await this.settingsService.get(SETTING_KEYS.ALLOW_LOCAL_NETWORK);
-    return { allowLocalNetwork: value === 'true' };
+  private getUrlSafetyOptions(): Promise<UrlSafetyOptions> {
+    return this.settingsService.getUrlSafetyOptions();
   }
 
   /**
@@ -2320,7 +2319,7 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
 
     try {
       await page.setViewport({ width, height, deviceScaleFactor: 1 });
-      await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 });
+      await gotoSafely(page, url, await this.getUrlSafetyOptions(), { waitUntil: 'networkidle0', timeout: 30000 });
 
       const screenshot = await page.screenshot({ type: 'png', fullPage: false });
       return Buffer.from(screenshot);

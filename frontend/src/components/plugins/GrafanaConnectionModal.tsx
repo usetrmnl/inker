@@ -75,14 +75,14 @@ export function GrafanaConnectionModal({ instanceId, onSaved }: GrafanaConnectio
           value={grafanaUrl}
           onChange={(e) => setGrafanaUrl(e.target.value)}
           className={inputClasses}
-          placeholder="http://localhost:3000"
+          placeholder="http://192.168.1.10:3000"
         />
       </div>
 
       <div className="flex items-center justify-between p-3 rounded-lg border border-border-light bg-bg-muted">
         <div>
           <h3 className="text-sm font-medium text-text-primary">Allow local network access</h3>
-          <p className="text-xs text-text-muted mt-0.5">Required if Grafana is on your local network</p>
+          <p className="text-xs text-text-muted mt-0.5">Required if Grafana is on your local network (the same switch as in Settings)</p>
         </div>
         <button
           type="button"

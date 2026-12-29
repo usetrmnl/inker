@@ -16,6 +16,7 @@ import {
   isPrivateIp,
   createSafeHttpAgent,
   createSafeHttpsAgent,
+  assertRedirectAllowed,
   UrlSafetyOptions,
 } from '../common/utils/url-safety';
 import { SettingsService, SETTING_KEYS } from '../settings/settings.service';
@@ -567,13 +568,6 @@ export class DataSourcesService {
     }
   }
 
-  /**
-   * Fetch data from a data source
-   */
-  private async getUrlSafetyOptions(): Promise<UrlSafetyOptions> {
-    const value = await this.settingsService.get(SETTING_KEYS.ALLOW_LOCAL_NETWORK);
-    return { allowLocalNetwork: value === 'true' };
-  }
 
   async fetchDataFromSource(dataSource: {
     type: string;
@@ -582,7 +576,7 @@ export class DataSourcesService {
     headers?: object | null;
     jsonPath?: string | null;
   }): Promise<unknown> {
-    const safetyOptions = await this.getUrlSafetyOptions();
+    const safetyOptions = await this.settingsService.getUrlSafetyOptions();
     try {
       await validateUrlSafety(dataSource.url, safetyOptions);
     } catch (err) {
@@ -619,6 +613,7 @@ export class DataSourcesService {
       maxBodyLength: 5 * 1024 * 1024,
       httpAgent: createSafeHttpAgent(safetyOptions),
       httpsAgent: createSafeHttpsAgent(safetyOptions),
+      beforeRedirect: (redirect: { hostname?: string }) => assertRedirectAllowed(redirect.hostname, safetyOptions),
     });
 
     let data = response.data;
@@ -653,6 +648,7 @@ export class DataSourcesService {
       maxBodyLength: 1 * 1024 * 1024,
       httpAgent: createSafeHttpAgent(safetyOptions),
       httpsAgent: createSafeHttpsAgent(safetyOptions),
+      beforeRedirect: (redirect: { hostname?: string }) => assertRedirectAllowed(redirect.hostname, safetyOptions),
     });
 
     return this.parseRss(response.data);

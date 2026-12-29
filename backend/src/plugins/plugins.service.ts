@@ -6,6 +6,8 @@ import { PluginRendererService, PluginLayout } from './plugin-renderer.service';
 import { EncryptionService } from '../common/services/encryption.service';
 import { OAuthService } from './oauth/oauth.service';
 import { unmaskHeaders } from '../common/utils/secret-headers';
+import { gotoSafely, safeRequest } from '../common/utils/url-safety';
+import { SettingsService } from '../settings/settings.service';
 import {
   CreatePluginDto,
   UpdatePluginDto,
@@ -27,6 +29,7 @@ export class PluginsService {
     private readonly pluginRenderer: PluginRendererService,
     private readonly encryption: EncryptionService,
     private readonly oauthService: OAuthService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   // ========================
@@ -385,13 +388,10 @@ export class PluginsService {
           headers[key] = this.interpolate(value, settings);
         }
       }
-      const response = await fetch(url, {
-        method: plugin.dataMethod || 'GET',
-        headers,
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      let data = await response.json();
+      // The same checks as data sources: no private addresses unless allowed in Settings.
+      const response = await safeRequest(url, { method: plugin.dataMethod || 'GET', headers }, await this.settingsService.getUrlSafetyOptions());
+      if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      let data = response.data;
       if (plugin.dataPath) data = this.extractByPath(data, plugin.dataPath);
       return data;
     }
@@ -496,12 +496,7 @@ export class PluginsService {
         } else if (panelId.startsWith('row-')) {
           // Entire section: render each panel individually then compose into a grid
           const rowIdNum = parseInt(panelId.replace('row-', ''), 10);
-          const dashResp = await fetch(`${baseUrl}/api/dashboards/uid/${settings.dashboard_uid}`, {
-            headers: { Authorization: `Bearer ${conn.api_key}`, Accept: 'application/json' },
-            signal: AbortSignal.timeout(10000),
-          });
-          if (!dashResp.ok) throw new Error(`Grafana returned ${dashResp.status}`);
-          const dashData = await dashResp.json();
+          const dashData = await this.grafanaApi(baseUrl, `/api/dashboards/uid/${settings.dashboard_uid}`, conn.api_key);
           const allPanels = dashData.dashboard?.panels || [];
           const row = allPanels.find((p: any) => p.id === rowIdNum && p.type === 'row');
           if (!row) throw new Error(`Row ${rowIdNum} not found`);
@@ -544,6 +539,7 @@ export class PluginsService {
           rh,
           mode,
           evaluateScript,
+          await this.settingsService.getUrlSafetyOptions(),
         );
       }
     }
@@ -558,6 +554,22 @@ export class PluginsService {
     }
 
     return this.pluginRenderer.renderToPng(markup, locals, settings, width, height, mode);
+  }
+
+  /**
+   * A Grafana API request, with the same checks as data sources: a Grafana on
+   * your network needs "Allow local network addresses" in Settings.
+   */
+  async grafanaApi(baseUrl: string, path: string, apiKey: string): Promise<any> {
+    const response = await safeRequest(
+      `${baseUrl}${path}`,
+      { headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' }, timeoutMs: 10000 },
+      await this.settingsService.getUrlSafetyOptions(),
+    );
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`Grafana returned ${response.status}: ${response.statusText}`);
+    }
+    return response.data;
   }
 
   /**
@@ -606,6 +618,7 @@ export class PluginsService {
 
     // Screenshot panels with limited concurrency (max 4 parallel pages)
     const browser = await this.pluginRenderer.screenRenderer.getBrowser();
+    const safety = await this.settingsService.getUrlSafetyOptions();
     const MAX_CONCURRENT = 4;
     const panelBuffers: Buffer[] = [];
     for (let i = 0; i < panelIds.length; i += MAX_CONCURRENT) {
@@ -617,7 +630,7 @@ export class PluginsService {
           await page.setViewport({ width: cellWidth, height: cellHeight, deviceScaleFactor: 1 });
           await page.setExtraHTTPHeaders({ Authorization: `Bearer ${apiKey}` });
           const url = `${baseUrl}/d-solo/${dashboardUid}?orgId=1&panelId=${panelId}&from=${timeRange}&to=now&width=${cellWidth}&height=${cellHeight}&theme=light`;
-          await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 });
+          await gotoSafely(page, url, safety, { waitUntil: 'networkidle0', timeout: 30000 });
           // Strip "Powered by Grafana" overlay and other chrome
           await page.evaluate(() => {
             // The "Powered by" overlay is a div with a span containing "Powered by" + a Grafana logo img
@@ -921,7 +934,7 @@ export class PluginsService {
           label: 'Grafana URL',
           type: 'text',
           required: true,
-          description: 'Base URL of your Grafana instance (e.g. http://localhost:3000)',
+          description: 'Base URL of your Grafana instance (e.g. http://192.168.1.10:3000; turn on "Allow local network addresses" in Settings for an address on your network)',
         },
         {
           key: 'api_key',

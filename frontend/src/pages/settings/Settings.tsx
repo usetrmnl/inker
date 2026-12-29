@@ -54,10 +54,10 @@ function NetworkSettings() {
       <div className="p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-medium text-text-primary">Allow local network data sources</h3>
+            <h3 className="text-sm font-medium text-text-primary">Allow local network addresses</h3>
             <p className="text-sm text-text-secondary mt-1">
-              Enable data sources from private/local network IPs (e.g., HomeAssistant, n8n).
-              Internal service hostnames remain blocked for security.
+              Let data sources, plugins and Grafana reach addresses on your own network (e.g. Home Assistant,
+              n8n, a Grafana server). Inker itself and internal service names stay blocked either way.
             </p>
           </div>
           <button

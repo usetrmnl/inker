@@ -616,7 +616,7 @@ function GrafanaParentSettings({ instanceId, formValues, onChange }: {
           <label className="block text-sm font-medium text-text-primary mb-1.5">
             Grafana URL <span className="text-red-500">*</span>
           </label>
-          <input type="text" value={formValues.grafana_url ?? ''} onChange={(e) => onChange('grafana_url', e.target.value)} className={inputClasses} placeholder="http://localhost:3000" />
+          <input type="text" value={formValues.grafana_url ?? ''} onChange={(e) => onChange('grafana_url', e.target.value)} className={inputClasses} placeholder="http://192.168.1.10:3000" />
         </div>
         <div>
           <label className="block text-sm font-medium text-text-primary mb-1.5">

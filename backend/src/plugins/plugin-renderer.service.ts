@@ -1,3 +1,4 @@
+import { gotoSafely, UrlSafetyOptions } from '../common/utils/url-safety';
 import { Injectable, Logger } from '@nestjs/common';
 import { Liquid } from 'liquidjs';
 import * as sharp from 'sharp';
@@ -252,6 +253,7 @@ ${innerHtml}
     height: number = 480,
     mode: 'device' | 'preview' | 'einkPreview' = 'device',
     evaluateScript?: string,
+    safety: UrlSafetyOptions = {},
   ): Promise<Buffer> {
     const browser = await this.screenRenderer.getBrowser();
     const page = await browser.newPage();
@@ -259,7 +261,7 @@ ${innerHtml}
     try {
       await page.setViewport({ width, height, deviceScaleFactor: 1 });
       await page.setExtraHTTPHeaders(headers);
-      await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 });
+      await gotoSafely(page, url, safety, { waitUntil: 'networkidle0', timeout: 30000 });
 
       if (evaluateScript) {
         await page.evaluate(evaluateScript);
