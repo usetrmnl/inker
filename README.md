@@ -1,6 +1,6 @@
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://buymeacoffee.com/wojo_o)
 
-# Inker v0.7.1
+# Inker v0.8.0
 
 > [!IMPORTANT]
 > **0.7.0 is a security release. Please update.** Versions before 0.7.0 let anyone who could reach the
