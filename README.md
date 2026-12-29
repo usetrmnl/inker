@@ -31,7 +31,7 @@ Support project that uses inker:
 - **Screen Designer** — Drag & drop widget placement, snap guides, freehand drawing, auto-fit zoom for any resolution
 - **Built-in Widgets** — Clock, date, calendar, text, weather, countdown, days until, QR code, image, GitHub stars, battery, WiFi, device info
 - **Calendar Widget** — Monthly calendar with localized month/day names, weekend highlight, dividing lines, and adjustable font size
-- **Custom Widgets** — Connect to any JSON API or RSS feed (including local network sources), JavaScript transformations, grid layouts with word-wrapped cells
+- **Custom Widgets** — Connect to any JSON API or RSS feed (including local network sources), JavaScript transformations, grid layouts with word-wrapped cells. [Example with SiteWatcher](docs/custom-widgets/sitewatcher.md)
 - **Plugins** — Grafana panel integration with dashboard picker, live preview, and section grid compositing. More homelab-native plugins coming soon!
 - **TRMNL OG & X** — Automatic model detection; full **TRMNL X** support (10.3″, 1872×1404, 16-level grayscale) alongside the 7.5″ OG (800×480, 1-bit)
 - **Playlists** — Rotate multiple screens on devices automatically, with optional **TRMNL X touch-bar** tap-to-advance (per playlist)
