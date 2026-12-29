@@ -12,6 +12,8 @@ COPY frontend/package.json frontend/bun.lock* ./
 RUN bun install --frozen-lockfile
 
 COPY frontend/ .
+# The version lives only in VERSION; vite.config.ts reads it from ../VERSION
+COPY VERSION /VERSION
 RUN bun run build
 
 # =============================================================================
@@ -182,6 +184,7 @@ COPY --from=backend-install /app/node_modules/@prisma ./node_modules/@prisma
 # Copy backend build
 COPY --from=backend-builder /app/dist ./dist
 COPY backend/package.json ./
+COPY VERSION ./VERSION
 
 # Copy backend font assets
 COPY backend/assets/fonts /app/assets/fonts

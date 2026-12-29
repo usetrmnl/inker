@@ -239,9 +239,16 @@ docker compose up -d
 ## Testing
 
 ```bash
-cd backend && bun test      # 432 tests
-cd frontend && bun run test  # 19 tests
+cd backend && bun test
+cd frontend && bun run test
 ```
+
+## Version number
+
+The version is written in one place: the `VERSION` file. The app reads it from there (the version next to
+"System Online", the update check, the API docs). To release a new version, change `VERSION`, then run
+`bun scripts/sync-version.ts`, which copies it into this README's title and both `package.json` files. The
+backend tests fail if one of them was left behind.
 
 ## License
 

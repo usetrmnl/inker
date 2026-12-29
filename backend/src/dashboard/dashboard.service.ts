@@ -4,8 +4,9 @@ import { DashboardStatsDto } from './dto/dashboard-stats.dto';
 import * as fs from 'fs';
 import * as http from 'http';
 import * as https from 'https';
+import { APP_VERSION } from '../common/utils/version';
 
-const CURRENT_VERSION = require('../../package.json').version;
+const CURRENT_VERSION = APP_VERSION;
 
 /**
  * Dashboard service

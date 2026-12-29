@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { inkerVersion } from './inker-version'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -17,6 +18,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    define: { __INKER_VERSION__: JSON.stringify(inkerVersion()) },
     server: {
       port: 5173,
       host: '0.0.0.0',
