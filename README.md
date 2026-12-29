@@ -21,6 +21,8 @@
 > ([GHSA-p34f-mxq6-48h8](https://github.com/usetrmnl/inker/security/advisories/GHSA-p34f-mxq6-48h8)). If your
 > Inker could be reached by anyone you don't trust, **replace every token and key stored in Inker** (data source
 > headers, plugin API keys, Grafana keys and similar) and re-enter the new ones.
+>
+> ### By default, Inker now only works on your local network.
 
 Self-hosted e-ink device management server built for the homelab community. Works with [TRMNL](https://usetrmnl.com/) devices — including the 7.5″ **OG** (800×480, 1-bit) and the 10.3″ **TRMNL X** (1872×1404, 16-level grayscale) — and any BYOD e-ink display. Design screens, create custom widgets with live data from your local network, and manage your displays from a modern web interface.
 
