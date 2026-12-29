@@ -16,6 +16,8 @@ export function ApiSettings() {
   const [isTesting, setIsTesting] = useState(false);
   const [hasToken, setHasToken] = useState(false);
   const [testResult, setTestResult] = useState<GitHubTokenTestResult | null>(null);
+  // The token field opens only after the warning was read and clicked away.
+  const [acknowledged, setAcknowledged] = useState(false);
 
   // Load current settings
   useEffect(() => {
@@ -78,6 +80,7 @@ export function ApiSettings() {
       setHasToken(true);
       setGithubToken(''); // Clear input after saving
       setTestResult(null);
+      setAcknowledged(false);
       showNotification('success', 'GitHub token saved successfully');
     } catch (error) {
       showNotification('error', 'Failed to save GitHub token');
@@ -94,6 +97,7 @@ export function ApiSettings() {
       setHasToken(false);
       setGithubToken('');
       setTestResult(null);
+      setAcknowledged(false);
       showNotification('success', 'GitHub token removed');
     } catch (error) {
       showNotification('error', 'Failed to remove GitHub token');
@@ -108,6 +112,32 @@ export function ApiSettings() {
     setGithubToken(e.target.value);
     setTestResult(null);
   };
+
+  // Shown in place of the token field until it is clicked away.
+  const tokenGate = (actionLabel: string) => (
+    <div className="flex items-start gap-3 p-4 bg-status-warning-bg border border-status-warning-border rounded-lg">
+      <svg className="w-5 h-5 text-status-warning-text flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div className="flex-1 text-sm text-status-warning-text space-y-2">
+        <p className="font-medium">Think first whether you need a token at all.</p>
+        <p>
+          A few GitHub widgets refreshing every few minutes stay well under 60 requests an hour, so most
+          Inkers need no token. Add one only when the widget starts showing rate-limit errors.
+        </p>
+        <p>
+          If you add one, give it as few rights as possible: no permissions, read-only access to public
+          repositories, and an expiry date (steps below). Inker stores it encrypted, but a token that leaks
+          can do everything it is allowed to.
+        </p>
+        <div className="pt-1">
+          <Button type="button" variant="secondary" onClick={() => setAcknowledged(true)}>
+            {actionLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 
   if (isLoading) {
     return (
@@ -137,35 +167,25 @@ export function ApiSettings() {
           </ul>
         </div>
 
-        <div className="flex items-start gap-3 p-4 bg-status-warning-bg border border-status-warning-border rounded-lg">
-          <svg className="w-5 h-5 text-status-warning-text flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <div className="text-sm text-status-warning-text space-y-2">
-            <p className="font-medium">Think first whether you need a token at all.</p>
-            <p>
-              A few GitHub widgets refreshing every few minutes stay well under 60 requests an hour, so most
-              Inkers need no token. Add one only when the widget starts showing rate-limit errors.
-            </p>
-            <p>
-              If you add one, give it as few rights as possible: no permissions, read-only access to public
-              repositories, and an expiry date. Inker stores it encrypted, but a token that leaks can do
-              everything it is allowed to.
-            </p>
-          </div>
-        </div>
-
         {hasToken ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 bg-status-success-bg border border-status-success-border rounded-lg">
               <svg className="w-5 h-5 text-status-success-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span className="text-sm text-status-success-text font-medium">
+              <span className="flex-1 text-sm text-status-success-text font-medium">
                 GitHub token is configured
               </span>
+              <Button
+                variant="danger"
+                onClick={handleDeleteToken}
+                disabled={isSaving}
+              >
+                Remove
+              </Button>
             </div>
 
+            {!acknowledged ? tokenGate('I understand, replace the token') : (
             <div className="flex gap-3">
               <Input
                 type="password"
@@ -173,6 +193,7 @@ export function ApiSettings() {
                 onChange={handleTokenChange}
                 placeholder="Enter new token to replace..."
                 className="flex-1"
+                autoFocus
               />
               <Button
                 variant="secondary"
@@ -188,14 +209,8 @@ export function ApiSettings() {
               >
                 {isSaving ? 'Saving...' : 'Update'}
               </Button>
-              <Button
-                variant="danger"
-                onClick={handleDeleteToken}
-                disabled={isSaving}
-              >
-                Remove
-              </Button>
             </div>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -203,6 +218,7 @@ export function ApiSettings() {
               No GitHub token: the GitHub Stars widget uses GitHub's limit of 60 requests an hour.
             </div>
 
+            {!acknowledged ? tokenGate('I understand, add a token') : (
             <div className="flex gap-3">
               <Input
                 type="password"
@@ -210,6 +226,7 @@ export function ApiSettings() {
                 onChange={handleTokenChange}
                 placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
                 className="flex-1"
+                autoFocus
               />
               <Button
                 variant="secondary"
@@ -226,6 +243,7 @@ export function ApiSettings() {
                 {isSaving ? 'Saving...' : 'Save Token'}
               </Button>
             </div>
+            )}
           </div>
         )}
 
