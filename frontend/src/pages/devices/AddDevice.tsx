@@ -6,6 +6,7 @@ import { useServerStatus } from '../../hooks/useServerStatus';
 import { useMutation } from '../../hooks/useApi';
 import { deviceService } from '../../services/api';
 import type { DeviceFormData, Device } from '../../types';
+import { copyText } from '../../utils/clipboard';
 
 /**
  * Add Device page — setup instructions for TRMNL devices
@@ -57,20 +58,7 @@ export function AddDevice() {
 
   const handleCopyUrl = async () => {
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(deviceApiUrl);
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = deviceApiUrl;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-999999px';
-        textArea.style.top = '-999999px';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
+      await copyText(deviceApiUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

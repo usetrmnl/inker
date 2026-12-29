@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { SettingsService, SETTING_KEYS } from './settings.service';
 import { createMockPrisma, MockPrisma } from '../test/mocks/prisma.mock';
 
@@ -156,6 +156,39 @@ describe('SettingsService', () => {
 
       expect(result).toBe('ghp_abc');
       expect(mockPrisma.setting.findUnique.calls[0][0].where.key).toBe('github_token');
+    });
+  });
+
+  // ─── testGitHubToken ────────────────────────────────────────────────
+
+  describe('testGitHubToken()', () => {
+    const realFetch = globalThis.fetch;
+    afterEach(() => {
+      globalThis.fetch = realFetch;
+    });
+    const answer = (headers: Record<string, string>) => {
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ login: 'octo' }), {
+          status: 200,
+          headers: { 'x-ratelimit-limit': '5000', 'x-ratelimit-remaining': '4999', ...headers },
+        })) as any;
+    };
+
+    it('lists the scopes of a classic token, so the page can warn about extra rights', async () => {
+      answer({ 'x-oauth-scopes': 'repo, admin:org' });
+      const result = await service.testGitHubToken('ghp_x');
+      expect(result.valid).toBe(true);
+      expect(result.scopes).toEqual(['repo', 'admin:org']);
+    });
+
+    it('gives an empty list for a classic token without scopes', async () => {
+      answer({ 'x-oauth-scopes': '' });
+      expect((await service.testGitHubToken('ghp_x')).scopes).toEqual([]);
+    });
+
+    it('gives no list for a fine-grained token (GitHub sends no scopes header)', async () => {
+      answer({});
+      expect((await service.testGitHubToken('github_pat_x')).scopes).toBeUndefined();
     });
   });
 });

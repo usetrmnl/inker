@@ -152,6 +152,7 @@ export class SettingsService {
     rateLimit?: number;
     rateLimitRemaining?: number;
     username?: string;
+    scopes?: string[];
   }> {
     if (!token || !token.trim()) {
       return { valid: false, message: 'Token is empty' };
@@ -177,12 +178,16 @@ export class SettingsService {
 
       if (response.status === 200) {
         const data = await response.json();
+        // Classic tokens list their permissions here; fine-grained tokens send no such header.
+        const scopesHeader = response.headers.get('x-oauth-scopes');
+        const scopes = scopesHeader === null ? undefined : scopesHeader.split(',').map((s) => s.trim()).filter(Boolean);
         return {
           valid: true,
           message: `Token valid! Authenticated as ${data.login}`,
           rateLimit,
           rateLimitRemaining,
           username: data.login,
+          scopes,
         };
       } else if (response.status === 401) {
         return {

@@ -14,6 +14,7 @@ import {
 import type { DesignCanvasHandle } from '../../components/screen-designer/DesignCanvas';
 import { screenDesignerService, customWidgetService, dataSourceService } from '../../services/api';
 import { useNotification } from '../../contexts/NotificationContext';
+import { copyText } from '../../utils/clipboard';
 import type { ScreenDesign, ScreenWidget, WidgetTemplate } from '../../types';
 
 const CUSTOM_WIDGET_TEMPLATE_OFFSET = 10000;
@@ -524,30 +525,11 @@ export function ScreenDesigner() {
   const handleCopyExportCode = useCallback(async () => {
     const code = exportCode || await generateExportCode();
 
-    // Try modern clipboard API first, fallback to execCommand
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(code).then(() => {
-        showNotification('success', 'Screen code copied to clipboard!');
-      }).catch(() => {
-        showNotification('error', 'Failed to copy to clipboard');
-      });
-    } else {
-      // Fallback for non-HTTPS contexts
-      const textArea = document.createElement('textarea');
-      textArea.value = code;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-999999px';
-      textArea.style.top = '-999999px';
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      try {
-        document.execCommand('copy');
-        showNotification('success', 'Screen code copied to clipboard!');
-      } catch {
-        showNotification('error', 'Failed to copy to clipboard');
-      }
-      textArea.remove();
+    try {
+      await copyText(code);
+      showNotification('success', 'Screen code copied to clipboard!');
+    } catch {
+      showNotification('error', 'Failed to copy to clipboard');
     }
   }, [exportCode, generateExportCode, showNotification]);
 

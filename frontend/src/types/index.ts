@@ -13,6 +13,8 @@ export interface GitHubTokenTestResult {
   rateLimit?: number;
   rateLimitRemaining?: number;
   username?: string;
+  /** Permissions of a classic token (GitHub sends them). Empty is best; fine-grained tokens send none. */
+  scopes?: string[];
 }
 
 // Device types

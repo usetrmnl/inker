@@ -129,12 +129,30 @@ export function ApiSettings() {
       <div className="space-y-4">
         <div className="text-sm text-text-secondary">
           <p className="mb-2">
-            Add a GitHub Personal Access Token to increase API rate limits for the GitHub Stars widget.
+            Only the GitHub Stars widget uses this token, to get past GitHub's limit for requests without one.
           </p>
           <ul className="list-disc ml-5 space-y-1 text-text-muted">
             <li>Without token: 60 requests/hour (shared across all widgets)</li>
             <li>With token: 5,000 requests/hour</li>
           </ul>
+        </div>
+
+        <div className="flex items-start gap-3 p-4 bg-status-warning-bg border border-status-warning-border rounded-lg">
+          <svg className="w-5 h-5 text-status-warning-text flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div className="text-sm text-status-warning-text space-y-2">
+            <p className="font-medium">Think first whether you need a token at all.</p>
+            <p>
+              A few GitHub widgets refreshing every few minutes stay well under 60 requests an hour, so most
+              Inkers need no token. Add one only when the widget starts showing rate-limit errors.
+            </p>
+            <p>
+              If you add one, give it as few rights as possible: no permissions, read-only access to public
+              repositories, and an expiry date. Inker stores it encrypted, but a token that leaks can do
+              everything it is allowed to.
+            </p>
+          </div>
         </div>
 
         {hasToken ? (
@@ -181,13 +199,8 @@ export function ApiSettings() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 p-3 bg-status-warning-bg border border-status-warning-border rounded-lg">
-              <svg className="w-5 h-5 text-status-warning-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <span className="text-sm text-status-warning-text font-medium">
-                No GitHub token configured - using limited rate (60 req/hr)
-              </span>
+            <div className="p-3 bg-bg-muted rounded-lg text-sm text-text-secondary">
+              No GitHub token: the GitHub Stars widget uses GitHub's limit of 60 requests an hour.
             </div>
 
             <div className="flex gap-3">
@@ -249,19 +262,38 @@ export function ApiSettings() {
           </div>
         )}
 
+        {testResult?.valid && testResult.scopes && testResult.scopes.length > 0 && (
+          <div className="flex items-start gap-3 p-4 bg-status-warning-bg border border-status-warning-border rounded-lg">
+            <svg className="w-5 h-5 text-status-warning-text flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div className="text-sm text-status-warning-text space-y-1">
+              <p className="font-medium">This token can do more than Inker needs.</p>
+              <p>
+                It has these scopes: <span className="font-mono">{testResult.scopes.join(', ')}</span>. Inker only
+                reads public data, which needs none. Better make a new token without scopes (steps below) and
+                delete this one on GitHub.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Instructions */}
         <div className="mt-6 p-4 bg-bg-muted rounded-lg">
           <h3 className="text-sm font-semibold text-text-primary mb-2">
-            How to get a GitHub token:
+            How to make a token with the fewest rights:
           </h3>
           <ol className="list-decimal ml-5 space-y-1 text-sm text-text-secondary">
-            <li>Go to <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">GitHub Settings → Developer settings → Personal access tokens</a></li>
-            <li>Click "Generate new token (classic)"</li>
-            <li>Give it a name (e.g., "Inker GitHub Widget")</li>
-            <li>No scopes needed - public repo data is accessible without permissions</li>
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</a></li>
+            <li>Name it (e.g. "Inker GitHub widget") and choose an expiry date, for example 90 days</li>
+            <li>Repository access: <strong>Public repositories</strong> (read-only)</li>
+            <li>Permissions: <strong>add none</strong></li>
             <li>Click "Generate token" and copy it here</li>
-            <li><strong>Test the token</strong> before saving to verify it works</li>
+            <li><strong>Test the token</strong>, then save it</li>
           </ol>
+          <p className="mt-2 text-sm text-text-muted">
+            A classic token works too, as long as you tick no scopes.
+          </p>
         </div>
       </div>
     </Card>
