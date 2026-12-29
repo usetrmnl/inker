@@ -5,6 +5,9 @@ import { ScreenRendererService } from './screen-renderer.service';
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
+// Each test draws a page and waits for what the page might send.
+const TEST_TIME = 15_000;
+
 describe('ScreenRendererService', () => {
   const renderer = new ScreenRendererService({} as any, {} as any, {} as any, {} as any);
   let homeDevice: ReturnType<typeof Bun.serve>;
@@ -27,6 +30,13 @@ describe('ScreenRendererService', () => {
     await new Promise<void>((resolve) => udpDevice.bind(0, '127.0.0.1', resolve));
   });
 
+  // Starting Chrome can take longer than a test may (5 s by default), more so on a CI
+  // runner. A start cut off by a test's time limit leaves the browser unusable for the
+  // tests after it, so start it once here, with time to spare.
+  beforeAll(async () => {
+    await renderer.getBrowser();
+  }, 60_000);
+
   beforeEach(() => {
     calls = [];
   });
@@ -48,7 +58,7 @@ describe('ScreenRendererService', () => {
 
       const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       expect([info.width, info.height, ...data.subarray(0, 3)]).toEqual([20, 10, 255, 0, 0]);
-    });
+    }, TEST_TIME);
 
     it.each([
       ['a request from the page', () => `<script>fetch('http://${address()}/page')</script>`],
@@ -64,12 +74,30 @@ describe('ScreenRendererService', () => {
           peer.createOffer().then((offer) => peer.setLocalDescription(offer));
         </script>`,
       ],
+      [
+        'a peer connection from a frame it adds',
+        () => `<script>
+          const frame = document.createElement('iframe');
+          document.body.appendChild(frame);
+          const peer = new frame.contentWindow.RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:${udpDevice.address().port}' }] });
+          peer.createDataChannel('data');
+          peer.createOffer().then((offer) => peer.setLocalDescription(offer));
+        </script>`,
+      ],
+      [
+        'a window opened from a frame it adds',
+        () => `<script>
+          const frame = document.createElement('iframe');
+          document.body.appendChild(frame);
+          frame.contentWindow.open('http://${address()}/frame-window');
+        </script>`,
+      ],
     ])('should not reach the network through %s', async (_way, script) => {
       await renderer.renderHtmlToPng(`<body>${script()}<img src="data:,"></body>`, 20, 10);
       await pause(1000);
 
       expect(calls).toEqual([]);
-    });
+    }, TEST_TIME);
 
     it('should close every window the page opened', async () => {
       const browser = await renderer.getBrowser();
@@ -78,6 +106,6 @@ describe('ScreenRendererService', () => {
       await pause(500);
 
       expect((await browser.pages()).length).toBe(before);
-    });
+    }, TEST_TIME);
   });
 });

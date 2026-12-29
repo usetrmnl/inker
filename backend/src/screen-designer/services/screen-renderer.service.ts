@@ -307,12 +307,29 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
 
     try {
       const page = await context.newPage();
-      // Pages may not open windows: a new window is a page of its own, which the
-      // request checks of this page do not see. Taken away before any script runs,
-      // in every frame; a window that opens anyway (a link, say) is closed at once.
-      await page.evaluateOnNewDocument(() => {
-        Object.defineProperty(window, 'open', { value: () => null, writable: false, configurable: false });
-      });
+      // Taken away before any script runs, in every frame:
+      // - windows: a new window is a page of its own, which the request checks of
+      //   this page do not see; a window that opens anyway (a link, say) is closed
+      //   at once;
+      // - peer connections: they send UDP, which no proxy covers, and not every
+      //   Chrome build honours --force-webrtc-ip-handling-policy.
+      // Both for documents still to load (a page loaded from an address, frames) and for
+      // the blank page itself, which setContent writes into without loading a new one.
+      const takeAwayAll = () => {
+        const takeAway = (name: string, value: unknown) => {
+          try {
+            Object.defineProperty(window, name, { value, writable: false, configurable: false });
+          } catch {
+            // not there in this frame
+          }
+        };
+        takeAway('open', () => null);
+        for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceTransport']) {
+          takeAway(name, undefined);
+        }
+      };
+      await page.evaluateOnNewDocument(takeAwayAll);
+      await page.evaluate(takeAwayAll);
       context.on('targetcreated', (target) => {
         if (target.type() !== 'page') return;
         target.page().then((opened) => opened?.close()).catch(() => {
