@@ -3,16 +3,24 @@
 # Inker v0.8.0
 
 > [!IMPORTANT]
-> **0.7.0 is a security release. Please update.** Versions before 0.7.0 let anyone who could reach the
-> web port download the database without signing in
-> ([GHSA-ccc7-65g6-m2fv](https://github.com/usetrmnl/inker/security/advisories/GHSA-ccc7-65g6-m2fv))
-> and read the server's settings, including the PIN, through an image proxy
-> ([GHSA-p34f-mxq6-48h8](https://github.com/usetrmnl/inker/security/advisories/GHSA-p34f-mxq6-48h8)).
+> **0.8.0 is a security release. Please update.** Versions 0.3.0 to 0.7.0 let anyone who could reach
+> the web port replace the data of a plugin without signing in, through `/api/plugins/webhooks/…`. A
+> script in that data then ran in the server's browser while the picture was drawn and could reach other
+> devices on your network
+> ([GHSA-83wg-xjrp-3cg3](https://github.com/usetrmnl/inker/security/advisories/GHSA-83wg-xjrp-3cg3)).
+> 0.8.0 removes that address, and pictures built from plugin data are drawn in a browser without network
+> (see [How pictures are drawn](#network-access)).
 >
-> If your Inker could be reached by anyone you don't trust, **replace every token and key stored in
-> Inker** (data source headers, plugin API keys, Grafana keys and similar) and re-enter the new ones.
-> Since 0.8.0 Inker signs in with a username and password instead of the PIN, and encrypts every stored
-> secret with a random key of its own. Thanks to **nonbangkok** for reporting both issues.
+> 0.8.0 also signs in with a username and password instead of the PIN (see
+> [First start](#first-start-create-your-account)) and encrypts every stored secret with a random key of its
+> own (see [Stored secrets](#stored-secrets)).
+>
+> Versions before 0.7.0 also let anyone download the database
+> ([GHSA-ccc7-65g6-m2fv](https://github.com/usetrmnl/inker/security/advisories/GHSA-ccc7-65g6-m2fv)) and read the
+> server's settings, including the PIN, through an image proxy
+> ([GHSA-p34f-mxq6-48h8](https://github.com/usetrmnl/inker/security/advisories/GHSA-p34f-mxq6-48h8)). If your
+> Inker could be reached by anyone you don't trust, **replace every token and key stored in Inker** (data source
+> headers, plugin API keys, Grafana keys and similar) and re-enter the new ones.
 
 Self-hosted e-ink device management server built for the homelab community. Works with [TRMNL](https://usetrmnl.com/) devices — including the 7.5″ **OG** (800×480, 1-bit) and the 10.3″ **TRMNL X** (1872×1404, 16-level grayscale) — and any BYOD e-ink display. Design screens, create custom widgets with live data from your local network, and manage your displays from a modern web interface.
 
@@ -153,6 +161,12 @@ name …". Devices are not affected: their paths work under any name.
 service on your own network (Home Assistant, n8n, a Grafana server), turn on **Allow local network addresses** in
 Settings. Inker itself (`localhost`, `127.0.0.1`) and the cloud metadata address stay blocked either way, so give
 your Grafana by its network address, e.g. `http://192.168.1.10:3000`.
+
+**How pictures are drawn.** Inker draws screens and plugins in a headless Chromium inside the container. Pages
+drawn from a template and data have no network at all: everything they show is fetched before, under the rules
+above, so a script that arrives in plugin data cannot reach anything. Pages loaded from an address (Grafana
+panels, screens from a URL) reach only what that address and the rules above allow. No drawn page can open
+windows, and each one is closed with everything it started once the picture is done.
 
 ## Stored secrets
 
