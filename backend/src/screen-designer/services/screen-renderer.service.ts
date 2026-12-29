@@ -15,12 +15,15 @@ import * as sharpModule from 'sharp';
 import type { Sharp, FitEnum } from 'sharp';
 // Handle both ESM and CJS imports for Bun compatibility
 const sharp = (sharpModule as any).default || sharpModule;
-import puppeteer, { Browser } from 'puppeteer';
+import puppeteer, { Browser, Page } from 'puppeteer';
 import QRCode from 'qrcode';
 import { validateUrlSafety, gotoSafely, UrlSafetyOptions } from '../../common/utils/url-safety';
 import { encodeBmp1bit, encodeGray4Bmp, quantizeGray16 } from '../../common/utils/bmp1bit.util';
 import { SETTING_KEYS } from '../../settings/settings.service';
 import type { ScreenDesign, ScreenWidget, WidgetTemplate } from '@prisma/client';
+
+// Nothing listens here, so every connection made through it fails.
+const UNREACHABLE_PROXY = 'http://127.0.0.1:1';
 
 type WidgetWithTemplate = ScreenWidget & { template: WidgetTemplate };
 type ScreenDesignWithWidgets = ScreenDesign & { widgets: WidgetWithTemplate[] };
@@ -262,6 +265,8 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
             '--disable-translate',
             '--metrics-recording-only',
             '--no-first-run',
+            // Peer connections send UDP, which ignores a proxy unless told otherwise
+            '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
           ],
         });
 
@@ -279,6 +284,45 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
       return this.browserLaunching;
     }
     return this.browser;
+  }
+
+  /**
+   * Run a render in a browser context of its own. Request interception covers
+   * one page only; the context also covers the windows and sockets that a
+   * script in the page opens, and closing it closes them all. A window the page
+   * opens is closed at once.
+   *
+   * offline: the context cannot reach any network (pages drawn from HTML, which
+   * may hold plugin data). Otherwise it can (Grafana panels, screens from a URL),
+   * and gotoSafely limits where the page goes.
+   */
+  async withIsolatedPage<Result>(
+    render: (page: Page) => Promise<Result>,
+    { offline }: { offline: boolean },
+  ): Promise<Result> {
+    const browser = await this.getBrowser();
+    const context = await browser.createBrowserContext(
+      offline ? { proxyServer: UNREACHABLE_PROXY, proxyBypassList: ['<-loopback>'] } : {},
+    );
+
+    try {
+      const page = await context.newPage();
+      // Pages may not open windows: a new window is a page of its own, which the
+      // request checks of this page do not see. Taken away before any script runs,
+      // in every frame; a window that opens anyway (a link, say) is closed at once.
+      await page.evaluateOnNewDocument(() => {
+        Object.defineProperty(window, 'open', { value: () => null, writable: false, configurable: false });
+      });
+      context.on('targetcreated', (target) => {
+        if (target.type() !== 'page') return;
+        target.page().then((opened) => opened?.close()).catch(() => {
+          // closed already
+        });
+      });
+      return await render(page);
+    } finally {
+      await context.close();
+    }
   }
 
   /**
@@ -2269,10 +2313,7 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
    * Render HTML to PNG using Puppeteer
    */
   async renderHtmlToPng(html: string, width: number, height: number): Promise<Buffer> {
-    const browser = await this.getBrowser();
-    const page = await browser.newPage();
-
-    try {
+    return this.withIsolatedPage(async (page) => {
       // Block all outbound network requests — all content should be inline/data URLs
       await page.setRequestInterception(true);
       page.on('request', (request) => {
@@ -2305,27 +2346,21 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
       });
 
       return Buffer.from(screenshot);
-    } finally {
-      await page.close();
-    }
+    }, { offline: true });
   }
 
   /**
    * Render a URL to PNG using Puppeteer
    */
   async renderUrlToPng(url: string, width: number, height: number): Promise<Buffer> {
-    const browser = await this.getBrowser();
-    const page = await browser.newPage();
-
-    try {
+    const safety = await this.getUrlSafetyOptions();
+    return this.withIsolatedPage(async (page) => {
       await page.setViewport({ width, height, deviceScaleFactor: 1 });
-      await gotoSafely(page, url, await this.getUrlSafetyOptions(), { waitUntil: 'networkidle0', timeout: 30000 });
+      await gotoSafely(page, url, safety, { waitUntil: 'networkidle0', timeout: 30000 });
 
       const screenshot = await page.screenshot({ type: 'png', fullPage: false });
       return Buffer.from(screenshot);
-    } finally {
-      await page.close();
-    }
+    }, { offline: false });
   }
 
   /**
@@ -2725,10 +2760,7 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
 </html>`;
 
     // Render with Puppeteer
-    const browser = await this.getBrowser();
-    const page = await browser.newPage();
-
-    try {
+    return this.withIsolatedPage(async (page) => {
       // Block all outbound network requests — all content is pre-fetched and inline
       await page.setRequestInterception(true);
       page.on('request', (request) => {
@@ -2772,9 +2804,7 @@ export class ScreenRendererService implements OnModuleDestroy, OnModuleInit {
       this.logger.debug(`  Puppeteer screenshot took ${screenshotTime - htmlGenTime}ms (total: ${screenshotTime - startTime}ms)`);
 
       return Buffer.from(screenshot);
-    } finally {
-      await page.close();
-    }
+    }, { offline: true });
   }
 
   /**

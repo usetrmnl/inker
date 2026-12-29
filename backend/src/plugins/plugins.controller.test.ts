@@ -48,4 +48,14 @@ describe('PluginsController (e2e)', () => {
       expect((response.body?.toString() ?? '') + (response.text ?? '')).not.toContain('private');
     });
   });
+
+  describe('POST /plugins/webhooks/:slug', () => {
+    it('should not accept plugin data from outside', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/plugins/webhooks/grafana_panel')
+        .send({ image_base64: 'data:,' });
+
+      expect(response.status).toBe(404);
+    });
+  });
 });

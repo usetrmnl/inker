@@ -78,7 +78,7 @@ const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.home.arpa', '.internal', '.
  * gives anything away without a device key, a signed URL or a session.
  */
 const DEVICE_PATHS =
-  /^\/(health|ready|api\/(display|setup|log)\/?$|api\/device-images\/|api\/plugins\/instances\/\d+\/render|api\/plugins\/webhooks\/|api\/plugins\/oauth\/callback|uploads\/|assets\/)/;
+  /^\/(health|ready|api\/(display|setup|log)\/?$|api\/device-images\/|api\/plugins\/instances\/\d+\/render|api\/plugins\/oauth\/callback|uploads\/|assets\/)/;
 
 /** ALLOWED_HOSTS: names, `.example.com` for a name and all below it, `*` for any. */
 export function parseAllowedHosts(value: string | undefined, apiUrl?: string): '*' | string[] {

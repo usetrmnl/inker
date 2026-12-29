@@ -255,10 +255,7 @@ ${innerHtml}
     evaluateScript?: string,
     safety: UrlSafetyOptions = {},
   ): Promise<Buffer> {
-    const browser = await this.screenRenderer.getBrowser();
-    const page = await browser.newPage();
-
-    try {
+    return this.screenRenderer.withIsolatedPage(async (page) => {
       await page.setViewport({ width, height, deviceScaleFactor: 1 });
       await page.setExtraHTTPHeaders(headers);
       await gotoSafely(page, url, safety, { waitUntil: 'networkidle0', timeout: 30000 });
@@ -275,9 +272,7 @@ ${innerHtml}
 
       const shouldNegate = mode === 'device';
       return this.screenRenderer.applyEinkProcessing(rawPng, width, height, shouldNegate);
-    } finally {
-      await page.close();
-    }
+    }, { offline: false });
   }
 
   /**

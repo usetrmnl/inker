@@ -58,10 +58,6 @@ export class PluginsService {
     };
   }
 
-  async findPluginBySlug(slug: string) {
-    return this.prisma.plugin.findUnique({ where: { slug } });
-  }
-
   async createPlugin(dto: CreatePluginDto) {
     return this.prisma.plugin.create({ data: dto });
   }
@@ -617,16 +613,14 @@ export class PluginsService {
     this.logger.log(`[GrafanaSectionGrid] ${count} panels → ${cols}x${rows} grid, cell ${cellWidth}x${cellHeight}, target ${targetWidth}x${targetHeight}`);
 
     // Screenshot panels with limited concurrency (max 4 parallel pages)
-    const browser = await this.pluginRenderer.screenRenderer.getBrowser();
+    const screenRenderer = this.pluginRenderer.screenRenderer;
     const safety = await this.settingsService.getUrlSafetyOptions();
     const MAX_CONCURRENT = 4;
     const panelBuffers: Buffer[] = [];
     for (let i = 0; i < panelIds.length; i += MAX_CONCURRENT) {
       const batch = panelIds.slice(i, i + MAX_CONCURRENT);
       const batchResults = await Promise.all(
-        batch.map(async (panelId) => {
-          const page = await browser.newPage();
-        try {
+        batch.map((panelId) => screenRenderer.withIsolatedPage(async (page) => {
           await page.setViewport({ width: cellWidth, height: cellHeight, deviceScaleFactor: 1 });
           await page.setExtraHTTPHeaders({ Authorization: `Bearer ${apiKey}` });
           const url = `${baseUrl}/d-solo/${dashboardUid}?orgId=1&panelId=${panelId}&from=${timeRange}&to=now&width=${cellWidth}&height=${cellHeight}&theme=light`;
@@ -648,10 +642,7 @@ export class PluginsService {
           const png = Buffer.from(await page.screenshot({ type: 'png' }));
           // Resize to exact cell size
           return sharp(png).resize(cellWidth, cellHeight, { fit: 'fill' }).png().toBuffer();
-        } finally {
-          await page.close();
-        }
-      }),
+        }, { offline: false })),
     );
       panelBuffers.push(...batchResults);
     }
@@ -744,31 +735,6 @@ export class PluginsService {
     }
     data.instance_name = 'Preview';
     return data;
-  }
-
-  // ========================
-  // Webhooks
-  // ========================
-
-  async handleWebhook(slug: string, data: Record<string, any>): Promise<{ updated: number }> {
-    const plugin = await this.findPluginBySlug(slug);
-    if (!plugin) throw new NotFoundException(`Plugin "${slug}" not found`);
-
-    const instances = await this.prisma.pluginInstance.findMany({
-      where: { pluginId: plugin.id },
-    });
-
-    let updated = 0;
-    for (const instance of instances) {
-      await this.prisma.pluginInstance.update({
-        where: { id: instance.id },
-        data: { lastData: data, lastFetchedAt: new Date(), lastError: null },
-      });
-      updated++;
-    }
-
-    this.logger.log(`Webhook for ${slug}: updated ${updated} instances`);
-    return { updated };
   }
 
   // ========================

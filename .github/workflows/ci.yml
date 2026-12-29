@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - name: Test backend
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
         run: cd backend && bun install --frozen-lockfile && bun test
       - name: Test frontend
         run: cd frontend && bun install --frozen-lockfile && bun run test

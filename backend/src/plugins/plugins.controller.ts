@@ -18,7 +18,6 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/public.decorator';
 import { ImageAccessGuard } from '../auth/guards/image-access.guard';
 import { PluginsService } from './plugins.service';
@@ -550,21 +549,6 @@ export class PluginsController {
   async disconnectOAuth(@Param('id', ParseIntPipe) id: number) {
     await this.oauthService.disconnectOAuth(id);
     return { message: 'OAuth disconnected' };
-  }
-
-  // ========================
-  // Webhooks
-  // ========================
-
-  @Post('webhooks/:slug')
-  @Public()
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @ApiOperation({ summary: 'Receive webhook data for a plugin' })
-  async receiveWebhook(
-    @Param('slug') slug: string,
-    @Body() body: any,
-  ) {
-    return this.pluginsService.handleWebhook(slug, body);
   }
 
   // ========================
