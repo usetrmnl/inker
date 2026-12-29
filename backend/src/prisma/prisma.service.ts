@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import { secretFieldsExtension } from './secret-fields';
 
 /**
  * Prisma service that manages database connection lifecycle.
@@ -25,6 +26,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         this.logger.debug(`Query: ${e.query} | Duration: ${e.duration}ms`);
       });
     }
+
+    // Every query goes through the secret-fields extension: it encrypts
+    // secrets on the way in and opens them on the way out. The extended
+    // client keeps this class's methods, so Nest's hooks still run.
+    return this.$extends(secretFieldsExtension) as unknown as this;
   }
 
   /**
@@ -41,6 +47,14 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         await this.$queryRawUnsafe('PRAGMA journal_mode=WAL');
       } catch (pragmaError) {
         this.logger.warn(`Could not set SQLite WAL mode: ${(pragmaError as Error).message}`);
+      }
+
+      // Overwritten and deleted data is zeroed in the file, so an old secret
+      // does not linger in a free page.
+      try {
+        await this.$queryRawUnsafe('PRAGMA secure_delete=ON');
+      } catch (pragmaError) {
+        this.logger.warn(`Could not set SQLite secure_delete: ${(pragmaError as Error).message}`);
       }
 
       this.logger.log('Database connection established');

@@ -47,3 +47,6 @@ uploads/*
 # Test coverage
 coverage/
 .nyc_output/
+
+# Inker secret key (made at first start)
+.inker-key

@@ -1,57 +1,42 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { getKeyring, Keyring } from '../crypto/keyring';
 
-const ALGORITHM = 'aes-256-gcm';
-const IV_LENGTH = 16;
-const AUTH_TAG_LENGTH = 16;
-const KEY_LENGTH = 32;
-const SALT = 'inker-plugin-settings';
+/** Tests may provide their own keyring under this token. */
+export const KEYRING = Symbol('KEYRING');
 
+/**
+ * Encrypts plugin secret settings and OAuth tokens (AES-256-GCM).
+ * The keys are in common/crypto/keyring.ts: ENCRYPTION_KEY, or a random key
+ * Inker keeps in uploads/.inker-key.
+ */
 @Injectable()
-export class EncryptionService {
+export class EncryptionService implements OnModuleInit {
   private readonly logger = new Logger(EncryptionService.name);
-  private readonly key: Buffer;
+  private readonly keyring: Keyring;
 
-  constructor(private readonly config: ConfigService) {
-    const encryptionKey = config.get<string>('encryption.key');
-    const adminPin = config.get<string>('admin.pin');
-    let secret: string;
+  constructor(@Optional() @Inject(KEYRING) keyring?: Keyring) {
+    this.keyring = keyring ?? getKeyring();
+  }
 
-    if (encryptionKey) {
-      secret = encryptionKey;
-    } else if (adminPin && adminPin !== '1111') {
-      secret = adminPin;
-      this.logger.warn('ENCRYPTION_KEY not set — falling back to ADMIN_PIN. Set ENCRYPTION_KEY for stronger encryption.');
+  onModuleInit() {
+    if (this.keyring.source === 'temporary') {
+      this.logger.warn('No ENCRYPTION_KEY and no database folder for a key file: secrets are lost on restart.');
     } else {
-      secret = 'inker-default-key';
-      this.logger.warn('ENCRYPTION_KEY not set and ADMIN_PIN is default — plugin secrets use weak encryption. Set ENCRYPTION_KEY env variable.');
+      this.logger.log(`Secrets are encrypted with the ${this.keyring.source} (key ${this.keyring.currentId}).`);
     }
-
-    this.key = scryptSync(secret, SALT, KEY_LENGTH);
   }
 
   encrypt(plaintext: string): string {
-    const iv = randomBytes(IV_LENGTH);
-    const cipher = createCipheriv(ALGORITHM, this.key, iv, { authTagLength: AUTH_TAG_LENGTH });
-    const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-    const authTag = cipher.getAuthTag();
-    return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted.toString('base64')}`;
+    return this.keyring.encrypt(plaintext);
   }
 
   decrypt(ciphertext: string): string {
-    const parts = ciphertext.split(':');
-    if (parts.length !== 3) {
-      throw new Error('Invalid encrypted format');
-    }
-    const [ivB64, authTagB64, encryptedB64] = parts;
-    const iv = Buffer.from(ivB64, 'base64');
-    const authTag = Buffer.from(authTagB64, 'base64');
-    const encrypted = Buffer.from(encryptedB64, 'base64');
+    return this.keyring.decrypt(ciphertext);
+  }
 
-    const decipher = createDecipheriv(ALGORITHM, this.key, iv, { authTagLength: AUTH_TAG_LENGTH });
-    decipher.setAuthTag(authTag);
-    return decipher.update(encrypted) + decipher.final('utf8');
+  /** True when the value is already encrypted with the current key. */
+  isCurrent(ciphertext: string): boolean {
+    return this.keyring.isCurrent(ciphertext);
   }
 
   encryptObject(obj: Record<string, any>): Record<string, string> {

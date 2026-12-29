@@ -9,13 +9,10 @@
 > and read the server's settings, including the PIN, through an image proxy
 > ([GHSA-p34f-mxq6-48h8](https://github.com/usetrmnl/inker/security/advisories/GHSA-p34f-mxq6-48h8)).
 >
-> If your Inker could be reached by anyone you don't trust, after updating:
-> 1. **Change `ADMIN_PIN`**, and set an `ENCRYPTION_KEY` (see [Configuration](#configuration)).
-> 2. **Replace every token and key stored in Inker**: data source headers, plugin API keys,
->    Grafana keys and similar. Re-enter the new ones in Inker.
->
-> Changing the PIN without an `ENCRYPTION_KEY` makes the stored plugin secrets unreadable, so step 2
-> is needed either way. Thanks to **nonbangkok** for reporting both issues.
+> If your Inker could be reached by anyone you don't trust, **replace every token and key stored in
+> Inker** (data source headers, plugin API keys, Grafana keys and similar) and re-enter the new ones.
+> Since 0.8.0 Inker signs in with a username and password instead of the PIN, and encrypts every stored
+> secret with a random key of its own. Thanks to **nonbangkok** for reporting both issues.
 
 Self-hosted e-ink device management server built for the homelab community. Works with [TRMNL](https://usetrmnl.com/) devices — including the 7.5″ **OG** (800×480, 1-bit) and the 10.3″ **TRMNL X** (1872×1404, 16-level grayscale) — and any BYOD e-ink display. Design screens, create custom widgets with live data from your local network, and manage your displays from a modern web interface.
 
@@ -121,7 +118,7 @@ docker exec -it inker inker-reset-password
 Change the password under **Settings → Account**. Inker is meant for your home network: don't expose it to the internet
 without a VPN or an authenticating reverse proxy in front.
 
-> **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data. The database is never served over the web; only the picture and firmware folders in `uploads/` are.
+> **Database:** Inker uses an embedded **SQLite** database stored at `/app/uploads/inker.db` on the `uploads` volume — there's no separate database server to run or manage. Back up the `uploads` volume to back up all your data: it also holds `.inker-key`, the key to the stored secrets (see [Stored secrets](#stored-secrets)). The database is never served over the web; only the picture and firmware folders in `uploads/` are.
 
 ## Network access
 
@@ -152,12 +149,27 @@ pointing their own name at your Inker (DNS rebinding). If you open Inker under a
 `inker.example.com` through a reverse proxy, add it to `ALLOWED_HOSTS`; otherwise you get "Inker does not answer the
 name …". Devices are not affected: their paths work under any name.
 
+## Stored secrets
+
+Data source headers, plugin API keys, OAuth tokens and the GitHub token are stored encrypted
+(AES-256-GCM). At first start Inker makes a random key and keeps it in `uploads/.inker-key`, next to the
+database, readable only by the user Inker runs as. A copy of the database on its own does not give the
+secrets away; the database and the key file together do, so keep backups of the `uploads` volume private.
+
+To keep the key somewhere else, set `ENCRYPTION_KEY` to a long random value (for example from
+`openssl rand -hex 32`). Inker then encrypts with that key, and at start re-encrypts what was made with the key
+file. When updating from a version before 0.8.0, Inker encrypts what was stored in plain text and
+re-encrypts what was made with the old PIN-based key, once, at the first start.
+
+If the key is lost, Inker still runs, but the stored secrets can't be opened: it says so in its log, and
+you re-enter them.
+
 ## Configuration
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `ADMIN_PIN` | No longer signs in. Only on an upgraded install: may be used once, instead of the setup code, to create the account (not `1111`). | none |
-| `ENCRYPTION_KEY` | Key for stored plugin secrets. Without it, the PIN is used as the key, and changing the PIN makes those secrets unreadable (re-enter them). Set a long random value, e.g. `openssl rand -hex 32`, and keep it. | derived from `ADMIN_PIN` |
+| `ENCRYPTION_KEY` | Optional. Your own key for the stored secrets, instead of the random one in `uploads/.inker-key`. Keep it: without it the secrets can't be opened. | none (random key file) |
 | `TZ` | Timezone for widgets | `UTC` |
 | `INKER_PORT` | External port (for custom port mapping, e.g. `INKER_PORT=800`) | `80` |
 | `LOCAL_NETWORK_ONLY` | Answer only the local network, Docker and VPNs. `false` lets the internet in too (see [Network access](#network-access)). | `true` |
