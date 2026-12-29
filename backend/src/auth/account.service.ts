@@ -118,10 +118,39 @@ export class AccountService implements OnModuleInit {
     this.setupCode = Array.from({ length: 12 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)])
       .join('')
       .replace(/(.{4})(?=.)/g, '$1-');
-    this.logger.warn(
-      `No account yet. Open Inker and create it with this setup code: ${this.setupCode}` +
-        (this.pinAccepted() ? ' (the current ADMIN_PIN works as well)' : ''),
-    );
+    this.logger.warn(`No account yet. Create it in the browser with the setup code: ${this.setupCode}`);
+  }
+
+  /**
+   * Prints the setup code as a block of its own, without the log prefix,
+   * so it stands out. main.ts calls it once Inker is listening, which makes
+   * it the last thing in the start-up log.
+   */
+  async printSetupBanner(write: (text: string) => void = (t) => process.stdout.write(t)): Promise<void> {
+    if (await this.hasAccount()) return;
+    const code = this.getSetupCode();
+    const rule = '='.repeat(64);
+    const lines = [
+      '',
+      rule,
+      '',
+      '   INKER HAS NO ACCOUNT YET',
+      '',
+      '   Open Inker in your browser and create your account.',
+      '   It asks for this code:',
+      '',
+      `          setup code: ${code}`,
+      '',
+      ...(this.pinAccepted() ? ['   The current ADMIN_PIN works instead of the code too.', ''] : []),
+      '   The code works once, and only until the account exists.',
+      '   A new one is made at every start until then.',
+      '',
+      rule,
+      '',
+    ];
+    // Bold yellow when the log goes to a terminal or docker logs; plain text otherwise.
+    const color = process.env.NO_COLOR ? (t: string) => t : (t: string) => `\x1b[1;33m${t}\x1b[0m`;
+    write(lines.map((line) => (line ? color(line) : line)).join('\n') + '\n');
   }
 
   private claimIsValid(claim: string): boolean {

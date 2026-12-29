@@ -91,4 +91,18 @@ describe('AccountService', () => {
     expect(await service.verifyLogin('admin', 'long password')).toBeUndefined();
     expect((await service.verifyLogin('admin', 'new long password'))?.username).toBe('admin');
   });
+
+  it('prints the setup code as a block of its own, until the account exists', async () => {
+    let out = '';
+    await service.printSetupBanner((t) => (out += t));
+    const plain = out.replace(/\x1b\[[0-9;]*m/g, '');
+    expect(plain).toContain('INKER HAS NO ACCOUNT YET');
+    expect(plain).toContain(`setup code: ${service.getSetupCode()}`);
+    expect(plain.split('\n').filter((l) => /^=+$/.test(l))).toHaveLength(2);
+
+    await service.createAccount(service.getSetupCode(), 'admin', 'long password');
+    out = '';
+    await service.printSetupBanner((t) => (out += t));
+    expect(out).toBe('');
+  });
 });

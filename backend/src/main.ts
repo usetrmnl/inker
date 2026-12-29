@@ -12,6 +12,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { createLoggerConfig } from './config/logger.config';
 import { APP_VERSION } from './common/utils/version';
+import { AccountService } from './auth/account.service';
 import {
   corsOptions,
   parseAllowedHosts,
@@ -120,6 +121,9 @@ async function bootstrap() {
   if (environment !== 'production') {
     logger.log(`📚 API Documentation available at http://localhost:${port}/api/docs`);
   }
+
+  // Last, so the setup code is the first thing seen at the end of the log.
+  await app.get(AccountService).printSetupBanner();
 }
 
 bootstrap().catch((error) => {
